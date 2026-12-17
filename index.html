@@ -122,7 +122,7 @@ header h1{font-size:20px;margin:0;flex:1;letter-spacing:.01em}
     <li>スクランブルが終わると準備完了になり、最初の1手でタイマーが自動スタート、揃った瞬間に止まります。</li>
     <li>接続時にキューブが揃っていない場合は、揃えてから「今のキューブは揃っている」を押してください。</li>
   </ol>
-  <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN と QiYi は暗号鍵に MAC アドレスを使います。自動で取れないときは入力欄が出ます(GAN は公式アプリやキューブの箱、QiYi は名前から推測します)。一度入れた MAC は保存されます。</p>
+  <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
   <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
 </details>
 
@@ -199,6 +199,14 @@ function bw(bs,st,len,le){
  if(len<=8)return parseInt(bs.slice(st,st+len),2);
  const n=len/8,a=[];for(let i=0;i<n;i++)a.push(parseInt(bs.slice(st+8*i,st+8*i+8),2));
  if(le)a.reverse();return a.reduce((v,x)=>v*256+x,0);}
+
+/* ---------- MoYu32 (WeiLong V10 AI / V11 AI, WCU_MY3x) ---------- */
+const MY32_KEY={key:[21,119,58,92,103,14,45,31,23,103,42,19,155,103,82,87],iv:[17,35,38,37,134,42,44,59,85,6,127,49,126,103,33,87]};
+function my32Facelets(bs){const st=[];const blk=[2,5,0,3,4,1];
+ for(let i=0;i<6;i++){const f=bs.slice(blk[i]*24,blk[i]*24+24);
+  for(let j=0;j<8;j++){st.push("URFDLB".indexOf("FBUDLR".charAt(parseInt(f.slice(j*3,j*3+3),2))));if(j===3)st.push(i);}}
+ const cnt=[0,0,0,0,0,0];for(const c of st){if(c<0)return null;cnt[c]++;}
+ return cnt.every(n=>n===9)?st:null;}
 
 /* ---------- QiYi ---------- */
 const QIYI_KEY=[87,177,249,171,205,90,232,167,156,185,140,231,87,140,81,8];
@@ -279,7 +287,7 @@ function avgN(list,n){if(list.length<n)return null;const a=list.slice(0,n).map(v
  const trim=Math.ceil(n*0.05)||1;const mid=a.slice(trim,n-trim);if(mid.some(x=>x===Infinity))return Infinity;
  return mid.reduce((x,y)=>x+y,0)/mid.length;}
 
-G.Core={expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
+G.Core={MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
  FACES,solvedState,applyQ,parseMove,applyMoves,isSolved,sameState,cubieToFacelet,ganFacelets,genScramble,val,avgN,MOVE};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -430,19 +438,28 @@ function askMac(msg,def){return new Promise(res=>{$('macMsg').textContent=msg;$(
 
 /* ---- Bluetooth ---- */
 const SUF='-0000-1000-8000-00805f9b34fb',NUS='-b5a3-f393-e0a9-e50e24dc4179';
-const UUID={g2s:'6e400001'+NUS,g2r:'28be4cb6-cd67-11e9-a32f-0800200c9a66',g2w:'28be4a4a-cd67-11e9-a32f-0800200c9a66',gcr:'6e400003'+NUS,gcw:'6e400002'+NUS,
+const UUID={g2s:'6e400001'+NUS,g2r:'28be4cb6-cd67-11e9-a32f-2a2ae2dbcce4',g2w:'28be4a4a-cd67-11e9-a32f-2a2ae2dbcce4',
+ mys:'0783b03e-7735-b5a0-1760-a305d2795cb0',myr:'0783b03e-7735-b5a0-1760-a305d2795cb1',myw:'0783b03e-7735-b5a0-1760-a305d2795cb2',gcr:'6e400003'+NUS,gcw:'6e400002'+NUS,
  g3s:'8653000a-43e6-47b7-9cb0-5fc21d4ae340',g3r:'8653000b-43e6-47b7-9cb0-5fc21d4ae340',g3w:'8653000c-43e6-47b7-9cb0-5fc21d4ae340',
  g4s:'00000010-0000-fff7-fff6-fff5fff4fff0',g4r:'0000fff6'+SUF,g4w:'0000fff5'+SUF,
  gis:'0000aadb'+SUF,gir:'0000aadc'+SUF,qys:'0000fff0'+SUF,qyc:'0000fff6'+SUF};
-const PREFIX=['GAN','MG','AiCube','Gi','Mi Smart','Hi-','GoCube','Rubik','QY-QYSC','XMD'];
+const PREFIX=['GAN','MG','AiCube','WCU_MY3','Gi','Mi Smart','Hi-','GoCube','Rubik','QY-QYSC','XMD'];
+const CICS=[...new Set([].concat(Array.from({length:256},(_,i)=>(i<<8)|1),[0],Array.from({length:255},(_,i)=>(i+1)<<8),[0x0504]))];
 let device=null,driver=null;
 
 function setStatus(t,on){$('statusText').innerHTML=t;$('dot').className='dot'+(on?' on':'');}
-function macFromAdv(dev,ms=4000){
+function macFromAdv(dev,kind,ms=8000){
  if(!dev.watchAdvertisements)return Promise.resolve(null);
+ const last6=dv=>{if(!dv||dv.byteLength<6)return null;const m=[];for(let i=1;i<=6;i++)m.push(dv.getUint8(dv.byteLength-i).toString(16).padStart(2,'0'));return m.join(':').toUpperCase();};
  return new Promise(res=>{let done=false;const ac=typeof AbortController!=='undefined'?new AbortController():null;
   const fin=v=>{if(done)return;done=true;try{ac&&ac.abort();}catch(e){}dev.removeEventListener('advertisementreceived',h);res(v);};
-  const h=e=>{try{for(const[,dv]of e.manufacturerData){if(dv.byteLength>=6){const m=[];for(let i=1;i<=6;i++)m.push(dv.getUint8(dv.byteLength-i).toString(16).padStart(2,'0'));fin(m.join(':').toUpperCase());return;}}}catch(err){}};
+  const h=e=>{try{const md=e.manufacturerData;if(!md)return;let dv=null;
+   if(md instanceof DataView){// Bluefy hands over raw bytes with the 2-byte company id in front
+    dv=new DataView(md.buffer.slice(md.byteOffset+2,kind==='gan'?md.byteOffset+11:md.byteOffset+md.byteLength));}
+   else{if(!md.size)return;
+    for(const[id,v]of md){if(kind==='gan'&&(id&0xff)!==1)continue;
+     dv=kind==='gan'?new DataView(v.buffer.slice(v.byteOffset,v.byteOffset+Math.min(9,v.byteLength))):v;break;}}
+   const mac=last6(dv);if(mac)fin(mac);}catch(err){}};
   dev.addEventListener('advertisementreceived',h);
   try{const p=dev.watchAdvertisements(ac?{signal:ac.signal}:undefined);p&&p.catch&&p.catch(()=>fin(null));}catch(e){fin(null);}
   setTimeout(()=>fin(null),ms);});}
@@ -458,18 +475,22 @@ async function trySvc(srv,u){try{return await srv.getPrimaryService(u);}catch(e)
 async function connect(){
  if(!navigator.bluetooth){toast('このブラウザは Web Bluetooth に対応していません。Bluefy で開いてください。',5000);return;}
  if(device&&device.gatt&&device.gatt.connected){device.gatt.disconnect();return;}
- const opts={filters:PREFIX.map(p=>({namePrefix:p})),optionalServices:[UUID.g2s,UUID.g3s,UUID.g4s,UUID.gis,UUID.qys,'0000aaaa'+SUF],
-  optionalManufacturerData:Array.from({length:256},(_,i)=>(i<<8)|1).concat([0x0504])};
+ const opts={filters:PREFIX.map(p=>({namePrefix:p})),optionalServices:[UUID.g2s,UUID.g3s,UUID.g4s,UUID.mys,UUID.gis,UUID.qys,'0000aaaa'+SUF],
+  optionalManufacturerData:CICS};
  try{try{device=await navigator.bluetooth.requestDevice(opts);}
   catch(e){if(e.name==='TypeError'){delete opts.optionalManufacturerData;device=await navigator.bluetooth.requestDevice(opts);}else throw e;}}
  catch(e){if(e.name!=='NotFoundError')toast('接続できませんでした: '+e.message);return;}
  const name=device.name||'cube';
  setStatus(`<b>${esc(name)}</b> に接続中…`,false);
- let advMac=null;if(/^(GAN|MG|AiCube|QY-QYSC|XMD)/.test(name))advMac=await macFromAdv(device);
+ let advMac=null;
+ if(/^(GAN|MG|AiCube|WCU_MY3|QY-QYSC|XMD)/.test(name)){setStatus(`<b>${esc(name)}</b> の MAC アドレスを取得中…(最大8秒)`,false);
+  advMac=await macFromAdv(device,/^(GAN|MG|AiCube)/.test(name)?'gan':'other');}
+ setStatus(`<b>${esc(name)}</b> に接続中…`,false);
  device.addEventListener('gattserverdisconnected',onDisc);
  try{const srv=await device.gatt.connect();
   let s;
-  if(s=await trySvc(srv,UUID.g2s)){const r=await tryChar(s,UUID.g2r);
+  if(s=await trySvc(srv,UUID.mys))driver=await moyu32Driver(name,s,advMac);
+  else if(s=await trySvc(srv,UUID.g2s)){const r=await tryChar(s,UUID.g2r);
    if(r)driver=await ganDriver(2,name,s,r,await s.getCharacteristic(UUID.g2w),advMac);
    else driver=await goCubeDriver(s);}
   else if(s=await trySvc(srv,UUID.g3s))driver=await ganDriver(3,name,s,await s.getCharacteristic(UUID.g3r),await s.getCharacteristic(UUID.g3w),advMac);
@@ -493,7 +514,7 @@ async function ganDriver(gen,name,svc,rd,wr,advMac){
  let cr=C.ganCrypt(set,mac),last=-1,gotState=false;
  const cmd=async a=>{const len=gen===3?16:20,m=new Uint8Array(len);m.set(a);try{await wr.writeValue(cr.enc(m));}catch(e){}};
  const REQ={2:{st:[0x04],bat:[0x09]},3:{st:[0x68,0x01],bat:[0x68,0x07]},4:{st:[0xdd,0x04,0x00,0xed,0x00,0x00],bat:[0xdd,0x04,0x00,0xef,0x00,0x00]}}[gen];
- const onState=f=>{gotState=true;if(f)setCubeState(f);};
+ const onState=f=>{if(!f)return;if(!gotState){gotState=true;setCubeState(f);}};
  await sub(rd,raw=>{const bs=C.bits(cr.dec(raw)),bw=(a,b,le)=>C.bw(bs,a,b,le);
   if(gen===2){const t=bw(0,4);
    if(t===2){const ser=bw(4,8);const diff=last<0?1:Math.min((ser-last)&0xff,7);last=ser;
@@ -505,7 +526,9 @@ async function ganDriver(gen,name,svc,rd,wr,advMac){
    else if(t===2){last=bw(24,16,true);onState(C.ganFacelets(bs,40,61,77,121));}
    else if(t===0x10)battery(bw(24,8));}
   else{const t=bw(0,8),len=bw(8,8);
-   if(t===1){const ser=bw(48,16,true);if(ser===last)return;last=ser;const d=bw(64,2),f=[2,32,8,1,16,4].indexOf(bw(66,6));if(f>=0)onCubeMove("URFDLB"[f]+(d?"'":""));}
+   if(t===1){// one notification can carry several 72-bit move records
+    for(let o=0;o+72<=bs.length&&bw(o,8)===1;o+=72){const ser=bw(o+48,16,true);if(ser===last)continue;
+     const d=bw(o+64,2),f=[2,32,8,1,16,4].indexOf(bw(o+66,6));if(f<0||d>2)break;last=ser;onCubeMove("URFDLB"[f]+["","'","2"][d]);}}
    else if(t===0xed){last=bw(16,16,true);onState(C.ganFacelets(bs,32,53,69,113));}
    else if(t===0xef)battery(bw(8+len*8,8));}
  });
@@ -520,6 +543,31 @@ async function ganDriver(gen,name,svc,rd,wr,advMac){
  store.set('sct.mac.'+name,mac);
  setTimeout(()=>cmd(REQ.bat),1500);
  return{label:'GAN Gen'+gen+(name.startsWith('AiCube')?' / MoYu AI':'')};}
+
+/* MoYu WeiLong V10 AI / V11 AI (WCU_MY3x) */
+async function moyu32Driver(name,svc,advMac){
+ const guess=/[0-9A-F]{4}$/i.test(name)?('CF:30:16:00:'+name.slice(-4,-2)+':'+name.slice(-2)).toUpperCase():null;
+ const saved=store.get('sct.mac.'+name,null);
+ let mac=advMac||saved||guess;if(!mac)mac=await getMac(name,null,null);if(!mac)return null;
+ let cr=C.ganCrypt(C.MY32_KEY,mac),last=-1,gotState=false;
+ const rd=await svc.getCharacteristic(UUID.myr),wr=await svc.getCharacteristic(UUID.myw);
+ const cmd=async op=>{const m=new Uint8Array(20);m[0]=op;try{await wr.writeValue(cr.enc(m));}catch(e){}};
+ await sub(rd,raw=>{const bs=C.bits(cr.dec(raw)),bw=(a,b)=>C.bw(bs,a,b),t=bw(0,8);
+  if(t===163){if(gotState)return;const f=C.my32Facelets(bs.slice(8,152));if(f){gotState=true;last=bw(152,8);setCubeState(f);}}
+  else if(t===164)battery(bw(8,8));
+  else if(t===165){if(!gotState)return;const cnt=bw(88,8);if(cnt===last)return;
+   const diff=Math.min((cnt-last)&0xff,5);last=cnt;const mv=[];
+   for(let i=0;i<5;i++){const m=bw(96+i*5,5);mv.push(m<12?"FBUDLR"[m>>1]+(m&1?"'":""):null);}
+   for(let i=diff-1;i>=0;i--)if(mv[i])onCubeMove(mv[i]);}});
+ const tryState=async()=>{for(let k=0;k<3&&!gotState;k++){await cmd(163);await new Promise(r=>setTimeout(r,900));}};
+ await cmd(161);await tryState();
+ if(!gotState&&guess&&mac!==guess){mac=guess;cr=C.ganCrypt(C.MY32_KEY,mac);await tryState();}
+ if(!gotState){const m=await getMac(name,null,guess,'キューブの状態を読めませんでした。MAC アドレスを確認してください(WCU Cube アプリのキューブ情報などで確認できます)。');
+  if(!m)return null;mac=m;cr=C.ganCrypt(C.MY32_KEY,mac);await tryState();
+  if(!gotState){toast('状態を読めませんでした。MAC アドレスが違う可能性があります。',6000);return null;}}
+ store.set('sct.mac.'+name,mac);
+ setTimeout(()=>cmd(164),1500);
+ return{label:'MoYu AI(WeiLong V10/V11)'};}
 
 /* GoCube / Rubik's Connected */
 async function goCubeDriver(svc){const rd=await svc.getCharacteristic(UUID.gcr);
