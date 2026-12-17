@@ -475,11 +475,19 @@ async function trySvc(srv,u){try{return await srv.getPrimaryService(u);}catch(e)
 async function connect(){
  if(!navigator.bluetooth){toast('このブラウザは Web Bluetooth に対応していません。Bluefy で開いてください。',5000);return;}
  if(device&&device.gatt&&device.gatt.connected){device.gatt.disconnect();return;}
- const opts={filters:PREFIX.map(p=>({namePrefix:p})),optionalServices:[UUID.g2s,UUID.g3s,UUID.g4s,UUID.mys,UUID.gis,UUID.qys,'0000aaaa'+SUF],
-  optionalManufacturerData:CICS};
- try{try{device=await navigator.bluetooth.requestDevice(opts);}
-  catch(e){if(e.name==='TypeError'){delete opts.optionalManufacturerData;device=await navigator.bluetooth.requestDevice(opts);}else throw e;}}
- catch(e){if(e.name!=='NotFoundError')toast('接続できませんでした: '+e.message);return;}
+ const svcs=[UUID.g2s,UUID.g3s,UUID.g4s,UUID.mys,UUID.gis,UUID.qys,'0000aaaa'+SUF];
+ const flt=PREFIX.map(p=>({namePrefix:p}));
+ // Fallbacks for browsers that reject some options: full → no manufacturer data → show every device
+ const levels=[{filters:flt,optionalServices:svcs,optionalManufacturerData:CICS},{filters:flt,optionalServices:svcs},{acceptAllDevices:true,optionalServices:svcs}];
+ const desc=e=>{if(e==null)return'(詳細なし)';if(typeof e!=='object')return String(e);return[e.name,e.message,e.code].filter(x=>x!=null&&x!=='').join(' / ')||JSON.stringify(e)||String(e);};
+ const isCancel=e=>e&&(e.name==='NotFoundError'||/cancel|キャンセル/i.test(desc(e)));
+ let lvl=store.get('sct.optlvl',0),lastErr=null;device=null;
+ while(lvl<levels.length){const t=Date.now();
+  try{device=await navigator.bluetooth.requestDevice(levels[lvl]);store.set('sct.optlvl',lvl);break;}
+  catch(e){lastErr=e;console.error(e);
+   if(isCancel(e)||Date.now()-t>1500)return;// the picker was shown and closed by the user
+   lvl++;}}
+ if(!device){store.set('sct.optlvl',0);toast('接続できませんでした: '+desc(lastErr),8000);return;}
  const name=device.name||'cube';
  setStatus(`<b>${esc(name)}</b> に接続中…`,false);
  let advMac=null;
