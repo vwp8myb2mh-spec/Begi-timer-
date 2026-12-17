@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>スマートキューブタイマー</title>
+<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。暗い背景に大きな数字の、csTimer に似た計測アプリ。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--card:light-dark(#ffffff,#161b23);--ink:light-dark(#0d1117,#e8edf3);--mut:light-dark(#5d6773,#8b96a3);--line:light-dark(#dde2e8,#262e3a);--acc:#ff5a1f;--ok:#17b26a;--warn:#f5b301;--bad:#f04438}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.45}
+.wrap{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+#frameNote{display:none;background:#fff4d6;color:#4a3500;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+#frameNote a{color:#4a3500;font-weight:700}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:.01em}
+#status{font-size:13px;color:var(--mut);width:100%}
+#status b{color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
+.dot.on{background:var(--ok)}
+</style>
+<div id="frameNote">枠の中で表示されているため、Bluetooth が使えないことがあります。「キューブを接続」で選択画面が出ない場合は、このページの HTML を自分の https ページ(GitHub Pages など)に置いて開いてください。<a id="frameLink" hidden></a></div>
+<header>
+  <h1>スマートキューブタイマー</h1>
+  <button id="btnConnect" class="pri">キューブを接続</button>
+  <div id="status"><span class="dot" id="dot"></span><span id="statusText">未接続(画面の長押しで手動計測できます)</span></div>
+</header>
+
+<style>
+#scr{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+#scrTop{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-bottom:4px;gap:8px}
+#scrMoves{font:600 22px/1.5 ui-monospace,"SF Mono",Menlo,monospace;display:flex;flex-wrap:wrap;gap:2px 10px}
+#scrMoves span{transition:color .15s}
+#scrMoves .done{color:var(--mut);opacity:.45}
+#scrMoves .cur{color:var(--acc);text-decoration:underline;text-underline-offset:5px}
+#scrMoves .half{color:var(--warn)}
+#fix{display:none;margin-top:6px;font-size:15px;color:var(--bad);font-weight:600}
+#fix code{font:700 20px ui-monospace,Menlo,monospace}
+</style>
+<section id="scr">
+  <div id="scrTop"><span id="scrLabel">スクランブル</span><button id="btnNext" style="min-height:36px;padding:4px 12px;font-size:14px">次へ</button></div>
+  <div id="scrMoves"></div>
+  <div id="fix">戻す: <code id="fixMoves"></code></div>
+</section>
+
+<style>
+#pad{user-select:none;-webkit-user-select:none;touch-action:none;text-align:center;padding:28px 8px 22px;margin:12px 0;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+#time{font:700 clamp(64px,22vw,132px)/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#time.hold{color:var(--bad)}#time.go{color:var(--ok)}#time.insp{color:var(--warn)}
+#phase{margin-top:10px;font-size:15px;color:var(--mut);min-height:24px}
+#sub{margin-top:4px;font-size:14px;color:var(--mut);min-height:21px}
+#penBtns{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#penBtns button{min-width:64px}
+#penBtns button.sel{background:var(--ink);color:var(--bg)}
+</style>
+<section id="pad">
+  <div id="time">0.00</div>
+  <div id="phase"></div>
+  <div id="sub"></div>
+  <div id="penBtns"><button id="bOK">OK</button><button id="bP2">+2</button><button id="bDNF">DNF</button><button id="bDel">削除</button></div>
+</section>
+
+<style>
+#stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
+#stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 2px}
+#stats small{display:block;font-size:12px;color:var(--mut)}
+#stats b{font:600 17px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+</style>
+<section id="stats"></section>
+
+<style>
+#cubeBox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+#net{display:grid;grid-template-columns:repeat(12,13px);grid-auto-rows:13px;gap:1px}
+#net i{border-radius:2px}
+#cubeBtns{display:flex;flex-direction:column;gap:8px}
+#cubeBtns button{font-size:14px;text-align:left}
+@media(max-width:380px){#net{grid-template-columns:repeat(12,10px);grid-auto-rows:10px}}
+</style>
+<section id="cubeBox">
+  <div id="net"></div>
+  <div id="cubeBtns">
+    <button id="btnSolved">今のキューブは揃っている</button>
+    <button id="btnSkip">スクランブル済みとして開始</button>
+    <label style="display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px"><input type="checkbox" id="optInsp" style="width:22px;height:22px"> 15秒インスペクション</label>
+  </div>
+</section>
+
+<style>
+#hist{margin-top:14px}
+#hist h2{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+#hist h2 button{font-size:13px;min-height:36px;padding:4px 10px;font-weight:400}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:3em 6em minmax(0,1fr);gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
+#list li b{font:600 16px ui-monospace,Menlo,monospace}
+#list li span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+#help{margin-top:18px;font-size:14px;color:var(--mut)}
+#help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+#help li{margin-bottom:4px}
+</style>
+<section id="hist">
+  <h2>記録 <button id="btnClear">全部消す</button></h2>
+  <ul id="list"></ul>
+</section>
+<details id="help">
+  <summary>使い方と対応キューブ</summary>
+  <ol>
+    <li>Bluefy でこのページを開き、「キューブを接続」を押してキューブを選びます。</li>
+    <li>表示されたスクランブルどおりに回すと、進み具合が色で表示されます。間違えたら赤字の「戻す」手順で戻せます。</li>
+    <li>スクランブルが終わると準備完了になり、最初の1手でタイマーが自動スタート、揃った瞬間に止まります。</li>
+    <li>接続時にキューブが揃っていない場合は、揃えてから「今のキューブは揃っている」を押してください。</li>
+  </ol>
+  <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN と QiYi は暗号鍵に MAC アドレスを使います。自動で取れないときは入力欄が出ます(GAN は公式アプリやキューブの箱、QiYi は名前から推測します)。一度入れた MAC は保存されます。</p>
+  <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
+</details>
+
+<style>
+#macDlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#macDlg>div{background:var(--card);border-radius:18px;padding:18px;max-width:420px;width:100%}
+#macDlg h3{margin:0 0 6px;font-size:18px}
+#macDlg p{font-size:14px;color:var(--mut);margin:0 0 10px}
+#macIn{width:100%;font:600 18px ui-monospace,Menlo,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#macDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:none;max-width:90vw;z-index:10}
+</style>
+<div id="macDlg"><div>
+  <h3>MAC アドレスを入力</h3>
+  <p id="macMsg">このキューブは通信の暗号化に MAC アドレスを使います。例: AB:12:34:56:78:9A</p>
+  <input id="macIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB:12:34:56:78:9A">
+  <div class="row"><button id="macCancel">やめる</button><button id="macOk" class="pri">接続</button></div>
+</div></div>
+<div id="toast"></div>
+</div>
+
+<script id="core">
+(function(G){
+"use strict";
+/* ---------- AES-128 (block) ---------- */
+const S=new Uint8Array(256),SI=new Uint8Array(256);
+{let p=1,q=1;const rl=(x,s)=>((x<<s)|(x>>(8-s)))&0xff;
+ do{p=(p^(p<<1)^(p&0x80?0x1b:0))&0xff;q^=q<<1;q^=q<<2;q^=q<<4;q&=0xff;if(q&0x80)q^=0x09;
+  const x=(q^rl(q,1)^rl(q,2)^rl(q,3)^rl(q,4)^0x63)&0xff;S[p]=x;SI[x]=p;}while(p!==1);
+ S[0]=0x63;SI[0x63]=0;}
+const xt=a=>((a<<1)^(a&0x80?0x1b:0))&0xff;
+const mul=(a,b)=>{let r=0;while(b){if(b&1)r^=a;a=xt(a);b>>=1;}return r;};
+function expandKey(key){const w=new Uint8Array(176);w.set(key);let rc=1;
+ for(let i=16;i<176;i+=4){let t=w.slice(i-4,i);
+  if(i%16===0){t=[S[t[1]]^rc,S[t[2]],S[t[3]],S[t[0]]];rc=xt(rc);}
+  for(let j=0;j<4;j++)w[i+j]=w[i-16+j]^t[j];}
+ return w;}
+function addRK(s,w,r){for(let i=0;i<16;i++)s[i]^=w[r*16+i];}
+function aesEnc(inp,w){const s=Uint8Array.from(inp);addRK(s,w,0);
+ for(let r=1;r<=10;r++){
+  for(let i=0;i<16;i++)s[i]=S[s[i]];
+  const t=s.slice();for(let c=0;c<4;c++)for(let rr=0;rr<4;rr++)s[rr+4*c]=t[rr+4*((c+rr)%4)];
+  if(r<10)for(let c=0;c<4;c++){const a=s.slice(4*c,4*c+4);
+   s[4*c]=mul(a[0],2)^mul(a[1],3)^a[2]^a[3];s[4*c+1]=a[0]^mul(a[1],2)^mul(a[2],3)^a[3];
+   s[4*c+2]=a[0]^a[1]^mul(a[2],2)^mul(a[3],3);s[4*c+3]=mul(a[0],3)^a[1]^a[2]^mul(a[3],2);}
+  addRK(s,w,r);}
+ return s;}
+function aesDec(inp,w){const s=Uint8Array.from(inp);addRK(s,w,10);
+ for(let r=9;r>=0;r--){
+  const t=s.slice();for(let c=0;c<4;c++)for(let rr=0;rr<4;rr++)s[rr+4*((c+rr)%4)]=t[rr+4*c];
+  for(let i=0;i<16;i++)s[i]=SI[s[i]];
+  addRK(s,w,r);
+  if(r>0)for(let c=0;c<4;c++){const a=s.slice(4*c,4*c+4);
+   s[4*c]=mul(a[0],14)^mul(a[1],11)^mul(a[2],13)^mul(a[3],9);s[4*c+1]=mul(a[0],9)^mul(a[1],14)^mul(a[2],11)^mul(a[3],13);
+   s[4*c+2]=mul(a[0],13)^mul(a[1],9)^mul(a[2],14)^mul(a[3],11);s[4*c+3]=mul(a[0],11)^mul(a[1],13)^mul(a[2],9)^mul(a[3],14);}}
+ return s;}
+
+/* ---------- GAN crypt ---------- */
+const GAN_KEYS=[
+ {key:[0x01,0x02,0x42,0x28,0x31,0x91,0x16,0x07,0x20,0x05,0x18,0x54,0x42,0x11,0x12,0x53],iv:[0x11,0x03,0x32,0x28,0x21,0x01,0x76,0x27,0x20,0x95,0x78,0x14,0x32,0x12,0x02,0x43]},
+ {key:[0x05,0x12,0x02,0x45,0x02,0x01,0x29,0x56,0x12,0x78,0x12,0x76,0x81,0x01,0x08,0x03],iv:[0x01,0x44,0x28,0x06,0x86,0x21,0x22,0x28,0x51,0x05,0x08,0x31,0x82,0x02,0x21,0x06]}];
+function ganCrypt(set,mac){
+ const salt=macBytes(mac).reverse();
+ const k=set.key.map((v,i)=>i<6?(v+salt[i])%0xff:v),iv=set.iv.map((v,i)=>i<6?(v+salt[i])%0xff:v);
+ const w=expandKey(k);
+ const dc=(b,o)=>{const d=aesDec(b.slice(o,o+16),w);for(let i=0;i<16;i++)d[i]^=iv[i];b.set(d,o);};
+ const ec=(b,o)=>{const c=b.slice(o,o+16);for(let i=0;i<16;i++)c[i]^=iv[i];b.set(aesEnc(c,w),o);};
+ return{dec(data){const b=Uint8Array.from(data);if(b.length>16)dc(b,b.length-16);dc(b,0);return b;},
+        enc(data){const b=Uint8Array.from(data);ec(b,0);if(b.length>16)ec(b,b.length-16);return b;}};}
+function macBytes(mac){return mac.split(/[:\-\s]+/).map(c=>parseInt(c,16));}
+function normMac(s){const h=(s||'').replace(/[^0-9a-f]/gi,'').toUpperCase();return h.length===12?h.match(/../g).join(':'):null;}
+function bits(bytes){let s='';for(const b of bytes)s+=(b+256).toString(2).slice(1);return s;}
+function bw(bs,st,len,le){
+ if(len<=8)return parseInt(bs.slice(st,st+len),2);
+ const n=len/8,a=[];for(let i=0;i<n;i++)a.push(parseInt(bs.slice(st+8*i,st+8*i+8),2));
+ if(le)a.reverse();return a.reduce((v,x)=>v*256+x,0);}
+
+/* ---------- QiYi ---------- */
+const QIYI_KEY=[87,177,249,171,205,90,232,167,156,185,140,231,87,140,81,8];
+const qw=expandKey(QIYI_KEY);
+function crc16(arr){let c=0xffff;for(const b of arr){c^=b;for(let i=0;i<8;i++)c=(c&1)?(c>>1)^0xa001:c>>1;}return c;}
+function qiyiEncode(content){const m=[0xfe,4+content.length,...content];const c=crc16(m);m.push(c&0xff,c>>8);
+ while(m.length%16)m.push(0);const out=new Uint8Array(m.length);for(let i=0;i<m.length;i+=16)out.set(aesEnc(m.slice(i,i+16),qw),i);return out;}
+function qiyiDecode(data){const out=new Uint8Array(data.length);for(let i=0;i+16<=data.length;i+=16)out.set(aesDec(data.slice(i,i+16),qw),i);
+ if(out[0]!==0xfe)return null;const m=out.slice(0,out[1]);if(m.length<4)return null;
+ if(crc16(m)!==0)return null; return m;}
+const QIYI_MOVES=[null,"L'","L","R'","R","D'","D","U'","U","F'","F","B'","B"];
+
+/* ---------- Giiker ---------- */
+const GIIKER_KEY=[176,81,104,224,86,137,237,119,38,26,193,161,210,126,150,81,93,13,236,249,89,235,88,24,113,81,214,131,130,199,2,169,39,165,171,41];
+function giikerParse(raw){let v=Array.from(raw);
+ if(v.length>18&&v[18]===0xa7){const k1=v[19]>>4&0xf,k2=v[19]&0xf;for(let i=0;i<18;i++)v[i]=(v[i]+GIIKER_KEY[i+k1]+GIIKER_KEY[i+k2])&0xff;v=v.slice(0,18);}
+ const h=[];for(const b of v)h.push(b>>4&0xf,b&0xf);
+ const solved=h.slice(0,31).map(x=>x.toString(16)).join('')==='1234567833333333123456789abc000';
+ const f=h[32],a=h[33];let move=null;
+ if(f>=1&&f<=6&&a>=1){move="BDLURF"[f-1]+" 2'".charAt((a-1)%7).trim();}
+ return{solved,move};}
+
+/* ---------- facelet cube ---------- */
+const FACES="URFDLB";
+const VIEW={U:[[0,1,0],[1,0,0],[0,0,1]],R:[[1,0,0],[0,0,-1],[0,-1,0]],F:[[0,0,1],[1,0,0],[0,-1,0]],
+            D:[[0,-1,0],[1,0,0],[0,0,-1]],L:[[-1,0,0],[0,0,1],[0,-1,0]],B:[[0,0,-1],[-1,0,0],[0,-1,0]]};
+const ST=[];
+for(const f of FACES){const[n,r,d]=VIEW[f];for(let row=0;row<3;row++)for(let col=0;col<3;col++)
+ ST.push({p:[0,1,2].map(k=>n[k]+(col-1)*r[k]+(row-1)*d[k]),n});}
+const key=(p,n)=>p.join(',')+'|'+n.join(',');
+const IDX={};ST.forEach((s,i)=>IDX[key(s.p,s.n)]=i);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const rotCW=(a,v)=>{const c=cross(a,v),d=dot(a,v);return[0,1,2].map(k=>-c[k]+a[k]*d);};
+const MOVE={};
+for(const f of FACES){const a=VIEW[f][0],perm=[...Array(54).keys()];
+ ST.forEach((s,i)=>{if(dot(s.p,a)===1){perm[IDX[key(rotCW(a,s.p),rotCW(a,s.n))]]=i;}});
+ MOVE[f]=perm;}
+const solvedState=()=>Array.from({length:54},(_,i)=>Math.floor(i/9));
+function applyQ(st,face,times){let s=st;for(let t=0;t<times;t++){const p=MOVE[face];s=p.map(j=>s[j]);}return s;}
+function parseMove(m){m=m.trim();const f=m[0],suf=m.slice(1);return{f,n:suf==="'"?3:suf==="2"||suf==="2'"?2:1};}
+function applyMoves(st,seq){for(const m of seq){const{f,n}=parseMove(m);st=applyQ(st,f,n);}return st;}
+const isSolved=st=>st.every((c,i)=>c===st[(i/9|0)*9+4]);
+const sameState=(a,b)=>a.every((c,i)=>c===b[i]);
+
+/* Kociemba cubie -> facelet */
+const U=0,R=9,F=18,D=27,L=36,B=45;
+const CF=[[U+8,R,F+2],[U+6,F,L+2],[U,L,B+2],[U+2,B,R+2],[D+2,F+8,R+6],[D,L+8,F+6],[D+6,B+8,L+6],[D+8,R+8,B+6]];
+const EF=[[U+5,R+1],[U+7,F+1],[U+3,L+1],[U+1,B+1],[D+5,R+7],[D+1,F+7],[D+3,L+7],[D+7,B+7],[F+5,R+3],[F+3,L+5],[B+5,L+3],[B+3,R+5]];
+const CC=CF.map(a=>a.map(x=>x/9|0)),EC=EF.map(a=>a.map(x=>x/9|0));
+function validCubie(cp,co,ep,eo){const ok=(a,n)=>a.length===n&&new Set(a).size===n&&a.every(x=>x>=0&&x<n);
+ return ok(cp,8)&&ok(ep,12)&&co.every(x=>x>=0&&x<3)&&eo.every(x=>x===0||x===1);}
+function cubieToFacelet(cp,co,ep,eo){const f=solvedState();
+ for(let i=0;i<8;i++)for(let n=0;n<3;n++)f[CF[i][(n+co[i])%3]]=CC[cp[i]][n];
+ for(let i=0;i<12;i++)for(let n=0;n<2;n++)f[EF[i][(n+eo[i])%2]]=EC[ep[i]][n];
+ return f;}
+function finishCubie(cp,co,ep,eo){
+ cp.push(28-cp.reduce((a,b)=>a+b,0));co.push((3-co.reduce((a,b)=>a+b,0)%3)%3);
+ ep.push(66-ep.reduce((a,b)=>a+b,0));eo.push((2-eo.reduce((a,b)=>a+b,0)%2)%2);
+ return validCubie(cp,co,ep,eo)?cubieToFacelet(cp,co,ep,eo):null;}
+/* GAN state layouts: [serialStart,serialLen,le,cp,co,ep,eo] */
+function ganFacelets(bs,cpS,coS,epS,eoS){const cp=[],co=[],ep=[],eo=[];
+ for(let i=0;i<7;i++){cp.push(bw(bs,cpS+i*3,3));co.push(bw(bs,coS+i*2,2));}
+ for(let i=0;i<11;i++){ep.push(bw(bs,epS+i*4,4));eo.push(bw(bs,eoS+i,1));}
+ return finishCubie(cp,co,ep,eo);}
+
+/* ---------- scramble ---------- */
+function genScramble(len=21){const out=[];let l1=-1,l2=-1;
+ while(out.length<len){const f=Math.floor(Math.random()*6);
+  if(f===l1)continue; if(l2>=0&&f%3===l1%3&&f%3===l2%3)continue;
+  if(l1>=0&&f%3===l1%3&&f<l1&&Math.random()<0.5)continue;
+  out.push(FACES[f]+["","'","2"][Math.floor(Math.random()*3)]);l2=l1;l1=f;}
+ return out;}
+
+/* ---------- stats ---------- */
+const val=s=>s.pen===-1?Infinity:s.t+(s.pen||0);
+function avgN(list,n){if(list.length<n)return null;const a=list.slice(0,n).map(val).sort((x,y)=>x-y);
+ const trim=Math.ceil(n*0.05)||1;const mid=a.slice(trim,n-trim);if(mid.some(x=>x===Infinity))return Infinity;
+ return mid.reduce((x,y)=>x+y,0)/mid.length;}
+
+G.Core={expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
+ FACES,solvedState,applyQ,parseMove,applyMoves,isSolved,sameState,cubieToFacelet,ganFacelets,genScramble,val,avgN,MOVE};
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+
+<script>
+{
+const C=window.Core,$=id=>document.getElementById(id);
+const COLORS=['#ffffff','#e8312b','#16a34a','#ffd21f','#ff8a1f','#2563eb'];
+/* ---- storage ---- */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+let solves=store.get('sct.solves',[]);
+let inspOn=store.get('sct.insp',false);$('optInsp').checked=inspOn;
+
+/* ---- frame note ---- */
+try{if(window.top!==window.self){$('frameNote').style.display='block';$('frameLink').href=location.href.split('#')[0];}}catch(e){$('frameNote').style.display='block';$('frameLink').href=location.href;}
+
+/* ---- toast ---- */
+let toastT;function toast(m,ms=3200){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms);}
+
+/* ---- cube state & scramble tracking ---- */
+let cube=C.solvedState(),scr=[],target=null,steps=[],pos=0,errs=[],halfDir=0;
+let phase='scramble';// scramble | ready | insp | solving | done
+let t0=0,inspStart=0,inspPen=0,moveCount=0,lastSolve=null,connected=false;
+
+function newScramble(){scr=C.genScramble();target=C.applyMoves(C.solvedState(),scr);
+ steps=[];scr.forEach((m,i)=>{const{f,n}=C.parseMove(m);if(n===2){steps.push({f,d:0,i,half:0},{f,d:0,i,half:1});}else steps.push({f,d:n===1?1:-1,i});});
+ pos=0;errs=[];halfDir=0;phase='scramble';renderScr();renderPhase();}
+const inv=m=>m.f+(m.d===1?"'":"");
+function trackScramble(f,d){
+ if(C.isSolved(cube)){pos=0;errs=[];halfDir=0;return;}
+ if(errs.length){const t=errs[errs.length-1];if(t.f===f&&t.d===-d)errs.pop();else errs.push({f,d});return;}
+ const s=steps[pos];
+ if(s&&s.f===f){
+  if(s.d===0&&s.half===0){halfDir=d;pos++;return;}
+  if(s.d===0&&s.half===1&&d===halfDir){pos++;return;}
+  if(s.d===d){pos++;return;}
+ }
+ // undoing the previous step?
+ const p=steps[pos-1];
+ if(p&&p.f===f&&((p.d!==0&&p.d===-d)||(p.d===0&&p.half===0&&halfDir===-d))){pos--;return;}
+ errs.push({f,d});}
+function renderScr(){
+ const curI=steps[pos]?steps[pos].i:scr.length,halfMid=steps[pos]&&steps[pos].half===1;
+ $('scrMoves').innerHTML=scr.map((m,i)=>{let c=i<curI?'done':i===curI?(halfMid?'half':'cur'):'';
+  if(phase!=='scramble')c='done';return`<span class="${c}">${m}</span>`;}).join('');
+ const showFix=phase==='scramble'&&errs.length>0;
+ $('fix').style.display=showFix?'block':'none';
+ if(showFix)$('fixMoves').textContent=errs.slice().reverse().map(inv).join(' ');
+ $('scrLabel').textContent=phase==='scramble'?(connected&&!C.isSolved(cube)&&pos===0&&!errs.length?'スクランブル(まずキューブを揃えてください)':'スクランブル'):'スクランブル完了';
+}
+function renderNet(){const pos={U:[3,0],L:[0,3],F:[3,3],R:[6,3],B:[9,3],D:[3,6]};let h='';
+ for(const f of C.FACES){const[x,y]=pos[f],o=C.FACES.indexOf(f)*9;
+  for(let i=0;i<9;i++)h+=`<i style="grid-column:${x+i%3+1};grid-row:${y+(i/3|0)+1};background:${COLORS[cube[o+i]]}"></i>`;}
+ $('net').innerHTML=h;}
+
+/* ---- timer display ---- */
+const fmt=ms=>{if(ms===Infinity)return'DNF';if(ms==null)return'-';const s=ms/1000;if(s<60)return s.toFixed(2);const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(2).padStart(5,'0');};
+const fmtSolve=s=>s.pen===-1?'DNF':fmt(s.t+(s.pen||0))+(s.pen===2000?'+':'');
+let raf=0;
+function tick(){const now=performance.now(),tm=$('time');
+ if(phase==='solving'){tm.textContent=fmt(now-t0).replace(/\d$/,'');tm.className='';}
+ else if(phase==='insp'){const e=(now-inspStart)/1000;tm.className='insp';tm.textContent=e<15?String(Math.ceil(15-e)):e<17?'+2':'DNF';}
+ raf=requestAnimationFrame(tick);}
+raf=requestAnimationFrame(tick);
+
+function renderPhase(){const ph=$('phase'),tm=$('time');
+ const msg={scramble:connected?'スクランブルどおりに回してください':'長押しで準備 → 離してスタート',
+  ready:'準備完了 — 最初の1手でスタート',insp:connected?'インスペクション中 — 回すとスタート':'インスペクション中 — 長押し → 離してスタート',
+  solving:connected?'計測中 — 揃うと自動で止まります':'計測中 — タップで停止',done:'完成!'}[phase];
+ ph.textContent=msg;
+ if(phase==='ready'){tm.className='go';}
+ if(phase==='scramble'&&!lastSolve){tm.className='';}
+ $('penBtns').style.visibility=lastSolve&&(phase==='scramble'||phase==='done')?'visible':'hidden';
+ if(lastSolve){['bOK','bP2','bDNF'].forEach(id=>$(id).classList.remove('sel'));$(lastSolve.pen===-1?'bDNF':lastSolve.pen===2000?'bP2':'bOK').classList.add('sel');}
+ renderScr();}
+
+function scrambledReady(){
+ if(inspOn){phase='insp';inspStart=performance.now();}else{phase='ready';$('time').textContent='0.00';}
+ renderPhase();}
+function startSolve(at){
+ inspPen=0;if(phase==='insp'){const e=(at-inspStart)/1000;inspPen=e>17?-1:e>15?2000:0;}
+ phase='solving';t0=at;moveCount=0;renderPhase();}
+function finishSolve(at){
+ const t=Math.round(at-t0);phase='done';
+ const s={t,pen:inspPen,scr:scr.join(' '),mv:connected?moveCount:null,d:Date.now()};
+ solves.unshift(s);store.set('sct.solves',solves);lastSolve=s;
+ $('time').className='';$('time').textContent=fmtSolve(s);
+ $('sub').textContent=s.mv!=null?`${s.mv} 手 · ${(s.mv/(t/1000)).toFixed(2)} TPS`:'';
+ renderStats();renderList();renderPhase();
+ setTimeout(()=>{if(phase==='done')newScramble();},connected?600:0);}
+
+/* ---- incoming cube moves ---- */
+function onCubeMove(m){
+ const at=performance.now();const{f,n}=C.parseMove(m);
+ const qs=n===2?[1,1]:[n===1?1:-1];
+ for(const d of qs){
+  cube=C.applyQ(cube,f,d===1?1:3);
+  if(phase==='scramble'||phase==='done'){
+   if(phase==='done')newScramble();
+   trackScramble(f,d);
+   if(C.sameState(cube,target)){scrambledReady();}
+  }else if(phase==='ready'||phase==='insp'){startSolve(at);moveCount=1;}
+  else if(phase==='solving'){moveCount++;}
+  if(phase==='solving'&&C.isSolved(cube)){finishSolve(at);}
+ }
+ renderNet();renderScr();}
+function setCubeState(st){cube=st;pos=0;errs=[];renderNet();
+ if(phase==='scramble'&&C.sameState(cube,target))scrambledReady();renderScr();}
+
+/* ---- manual timer (pad / space) ---- */
+let holdT=null,holdReady=false,holding=false;
+function padDown(){if(connected&&phase!=='solving')return;
+ if(phase==='solving'){finishSolve(performance.now());return;}
+ holding=true;holdReady=false;$('time').className='hold';
+ holdT=setTimeout(()=>{holdReady=true;$('time').className='go';$('time').textContent='0.00';},300);}
+function padUp(){if(!holding)return;holding=false;clearTimeout(holdT);
+ if(holdReady){if(phase==='done')newScramble();startSolve(performance.now());}
+ else{$('time').className=phase==='insp'?'insp':'';
+  if(inspOn&&(phase==='scramble'||phase==='done')){if(phase==='done')newScramble();phase='insp';inspStart=performance.now();renderPhase();}}}
+const pad=$('pad');
+pad.addEventListener('touchstart',e=>{if(e.target.closest('button'))return;e.preventDefault();padDown();},{passive:false});
+pad.addEventListener('touchend',e=>{if(e.target.closest('button'))return;e.preventDefault();padUp();},{passive:false});
+pad.addEventListener('mousedown',e=>{if(e.target.closest('button'))return;padDown();});
+addEventListener('mouseup',()=>padUp());
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();padDown();}});
+addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();padUp();}});
+
+/* ---- stats & list ---- */
+function renderStats(){const vals=solves.map(C.val),ok=vals.filter(v=>v!==Infinity);
+ const best=ok.length?Math.min(...ok):null,mean=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
+ const items=[['ベスト',best],['ao5',C.avgN(solves,5)],['ao12',C.avgN(solves,12)],['平均',mean],['回数',solves.length]];
+ $('stats').innerHTML=items.map(([k,v])=>`<div><small>${k}</small><b>${k==='回数'?v:fmt(v)}</b></div>`).join('');}
+function renderList(){$('list').innerHTML=solves.slice(0,200).map((s,i)=>`<li><span>#${solves.length-i}</span><b>${fmtSolve(s)}</b><span>${s.mv!=null?s.mv+'手 · ':''}${s.scr}</span></li>`).join('');}
+function setPen(p){if(!lastSolve)return;lastSolve.pen=p;store.set('sct.solves',solves);$('time').textContent=fmtSolve(lastSolve);renderStats();renderList();renderPhase();}
+$('bOK').onclick=()=>setPen(0);$('bP2').onclick=()=>setPen(2000);$('bDNF').onclick=()=>setPen(-1);
+$('bDel').onclick=()=>{if(!lastSolve)return;solves=solves.filter(s=>s!==lastSolve);lastSolve=null;store.set('sct.solves',solves);$('time').textContent='0.00';$('sub').textContent='';renderStats();renderList();renderPhase();};
+let clearArm=0;$('btnClear').onclick=e=>{if(Date.now()-clearArm<3000){solves=[];lastSolve=null;store.set('sct.solves',solves);renderStats();renderList();renderPhase();e.target.textContent='全部消す';}else{clearArm=Date.now();e.target.textContent='もう一度押すと消去';setTimeout(()=>e.target.textContent='全部消す',3000);}};
+$('btnNext').onclick=()=>{if(phase!=='solving')newScramble();};
+$('btnSolved').onclick=()=>{setCubeState(C.solvedState());toast('揃った状態として記録しました');};
+$('btnSkip').onclick=()=>{if(phase==='scramble'||phase==='done'){if(phase==='done')newScramble();scrambledReady();}};
+$('optInsp').onchange=e=>{inspOn=e.target.checked;store.set('sct.insp',inspOn);};
+
+/* ---- MAC dialog ---- */
+function askMac(msg,def){return new Promise(res=>{$('macMsg').textContent=msg;$('macIn').value=def||'';$('macDlg').style.display='flex';
+ const done=v=>{$('macDlg').style.display='none';$('macOk').onclick=$('macCancel').onclick=null;res(v);};
+ $('macOk').onclick=()=>{const m=C.normMac($('macIn').value);if(!m){toast('12桁の16進数で入力してください');return;}done(m);};
+ $('macCancel').onclick=()=>done(null);setTimeout(()=>$('macIn').focus(),50);});}
+
+/* ---- Bluetooth ---- */
+const SUF='-0000-1000-8000-00805f9b34fb',NUS='-b5a3-f393-e0a9-e50e24dc4179';
+const UUID={g2s:'6e400001'+NUS,g2r:'28be4cb6-cd67-11e9-a32f-0800200c9a66',g2w:'28be4a4a-cd67-11e9-a32f-0800200c9a66',gcr:'6e400003'+NUS,gcw:'6e400002'+NUS,
+ g3s:'8653000a-43e6-47b7-9cb0-5fc21d4ae340',g3r:'8653000b-43e6-47b7-9cb0-5fc21d4ae340',g3w:'8653000c-43e6-47b7-9cb0-5fc21d4ae340',
+ g4s:'00000010-0000-fff7-fff6-fff5fff4fff0',g4r:'0000fff6'+SUF,g4w:'0000fff5'+SUF,
+ gis:'0000aadb'+SUF,gir:'0000aadc'+SUF,qys:'0000fff0'+SUF,qyc:'0000fff6'+SUF};
+const PREFIX=['GAN','MG','AiCube','Gi','Mi Smart','Hi-','GoCube','Rubik','QY-QYSC','XMD'];
+let device=null,driver=null;
+
+function setStatus(t,on){$('statusText').innerHTML=t;$('dot').className='dot'+(on?' on':'');}
+function macFromAdv(dev,ms=4000){
+ if(!dev.watchAdvertisements)return Promise.resolve(null);
+ return new Promise(res=>{let done=false;const ac=typeof AbortController!=='undefined'?new AbortController():null;
+  const fin=v=>{if(done)return;done=true;try{ac&&ac.abort();}catch(e){}dev.removeEventListener('advertisementreceived',h);res(v);};
+  const h=e=>{try{for(const[,dv]of e.manufacturerData){if(dv.byteLength>=6){const m=[];for(let i=1;i<=6;i++)m.push(dv.getUint8(dv.byteLength-i).toString(16).padStart(2,'0'));fin(m.join(':').toUpperCase());return;}}}catch(err){}};
+  dev.addEventListener('advertisementreceived',h);
+  try{const p=dev.watchAdvertisements(ac?{signal:ac.signal}:undefined);p&&p.catch&&p.catch(()=>fin(null));}catch(e){fin(null);}
+  setTimeout(()=>fin(null),ms);});}
+async function getMac(name,advMac,guess,why){
+ const saved=store.get('sct.mac.'+name,null);
+ if(advMac)return advMac; if(saved&&!why)return saved;
+ const m=await askMac(why||`「${name}」の MAC アドレスを入力してください。`+(guess?'(名前からの推測を入れてあります)':''),saved||guess||'');
+ return m;}
+async function sub(ch,fn){ch.addEventListener('characteristicvaluechanged',e=>{try{fn(new Uint8Array(e.target.value.buffer.slice(e.target.value.byteOffset,e.target.value.byteOffset+e.target.value.byteLength)));}catch(err){console.error(err);}});await ch.startNotifications();}
+async function tryChar(svc,u){try{return await svc.getCharacteristic(u);}catch(e){return null;}}
+async function trySvc(srv,u){try{return await srv.getPrimaryService(u);}catch(e){return null;}}
+
+async function connect(){
+ if(!navigator.bluetooth){toast('このブラウザは Web Bluetooth に対応していません。Bluefy で開いてください。',5000);return;}
+ if(device&&device.gatt&&device.gatt.connected){device.gatt.disconnect();return;}
+ const opts={filters:PREFIX.map(p=>({namePrefix:p})),optionalServices:[UUID.g2s,UUID.g3s,UUID.g4s,UUID.gis,UUID.qys,'0000aaaa'+SUF],
+  optionalManufacturerData:Array.from({length:256},(_,i)=>(i<<8)|1).concat([0x0504])};
+ try{try{device=await navigator.bluetooth.requestDevice(opts);}
+  catch(e){if(e.name==='TypeError'){delete opts.optionalManufacturerData;device=await navigator.bluetooth.requestDevice(opts);}else throw e;}}
+ catch(e){if(e.name!=='NotFoundError')toast('接続できませんでした: '+e.message);return;}
+ const name=device.name||'cube';
+ setStatus(`<b>${esc(name)}</b> に接続中…`,false);
+ let advMac=null;if(/^(GAN|MG|AiCube|QY-QYSC|XMD)/.test(name))advMac=await macFromAdv(device);
+ device.addEventListener('gattserverdisconnected',onDisc);
+ try{const srv=await device.gatt.connect();
+  let s;
+  if(s=await trySvc(srv,UUID.g2s)){const r=await tryChar(s,UUID.g2r);
+   if(r)driver=await ganDriver(2,name,s,r,await s.getCharacteristic(UUID.g2w),advMac);
+   else driver=await goCubeDriver(s);}
+  else if(s=await trySvc(srv,UUID.g3s))driver=await ganDriver(3,name,s,await s.getCharacteristic(UUID.g3r),await s.getCharacteristic(UUID.g3w),advMac);
+  else if(s=await trySvc(srv,UUID.g4s))driver=await ganDriver(4,name,s,await s.getCharacteristic(UUID.g4r),await s.getCharacteristic(UUID.g4w),advMac);
+  else if(s=await trySvc(srv,UUID.gis))driver=await giikerDriver(s);
+  else if(s=await trySvc(srv,UUID.qys))driver=await qiyiDriver(name,s,advMac);
+  else throw new Error('対応していないキューブです');
+  if(!driver){device.gatt.disconnect();return;}
+  connected=true;$('btnConnect').textContent='切断';$('btnConnect').classList.remove('pri');
+  setStatus(`<b>${esc(name)}</b> 接続中(${driver.label})`,true);renderPhase();
+ }catch(e){console.error(e);toast('接続エラー: '+e.message,5000);try{device.gatt.disconnect();}catch(_){}}
+}
+function onDisc(){connected=false;driver=null;$('btnConnect').textContent='キューブを接続';$('btnConnect').classList.add('pri');setStatus('切断されました(長押しで手動計測できます)',false);renderPhase();}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function battery(b){if(b>=0&&b<=100)setStatus(`<b>${esc(device.name||'')}</b> 接続中(${driver?driver.label:''}) · 電池 ${b}%`,true);}
+
+/* GAN gen2/3/4 (+MoYu AI 2023) */
+async function ganDriver(gen,name,svc,rd,wr,advMac){
+ let mac=await getMac(name,advMac,null);if(!mac)return null;
+ const set=C.GAN_KEYS[name.startsWith('AiCube')?1:0];
+ let cr=C.ganCrypt(set,mac),last=-1,gotState=false;
+ const cmd=async a=>{const len=gen===3?16:20,m=new Uint8Array(len);m.set(a);try{await wr.writeValue(cr.enc(m));}catch(e){}};
+ const REQ={2:{st:[0x04],bat:[0x09]},3:{st:[0x68,0x01],bat:[0x68,0x07]},4:{st:[0xdd,0x04,0x00,0xed,0x00,0x00],bat:[0xdd,0x04,0x00,0xef,0x00,0x00]}}[gen];
+ const onState=f=>{gotState=true;if(f)setCubeState(f);};
+ await sub(rd,raw=>{const bs=C.bits(cr.dec(raw)),bw=(a,b,le)=>C.bw(bs,a,b,le);
+  if(gen===2){const t=bw(0,4);
+   if(t===2){const ser=bw(4,8);const diff=last<0?1:Math.min((ser-last)&0xff,7);last=ser;
+    for(let i=diff-1;i>=0;i--){const f=bw(12+5*i,4),d=bw(16+5*i,1);if(f<6)onCubeMove("URFDLB"[f]+(d?"'":""));}}
+   else if(t===4){last=bw(4,8);onState(C.ganFacelets(bs,12,33,47,91));}
+   else if(t===9)battery(bw(8,8));}
+  else if(gen===3){if(bw(0,8)!==0x55)return;const t=bw(8,8);
+   if(t===1){const ser=bw(56,16,true);if(ser===last)return;last=ser;const d=bw(72,2),f=[2,32,8,1,16,4].indexOf(bw(74,6));if(f>=0)onCubeMove("URFDLB"[f]+(d?"'":""));}
+   else if(t===2){last=bw(24,16,true);onState(C.ganFacelets(bs,40,61,77,121));}
+   else if(t===0x10)battery(bw(24,8));}
+  else{const t=bw(0,8),len=bw(8,8);
+   if(t===1){const ser=bw(48,16,true);if(ser===last)return;last=ser;const d=bw(64,2),f=[2,32,8,1,16,4].indexOf(bw(66,6));if(f>=0)onCubeMove("URFDLB"[f]+(d?"'":""));}
+   else if(t===0xed){last=bw(16,16,true);onState(C.ganFacelets(bs,32,53,69,113));}
+   else if(t===0xef)battery(bw(8+len*8,8));}
+ });
+ // verify key by asking for state
+ for(let tries=0;tries<3&&!gotState;tries++){await cmd(REQ.st);await new Promise(r=>setTimeout(r,900));}
+ if(!gotState){
+  const m=await getMac(name,null,null,'キューブの状態を読めませんでした。MAC アドレスが正しいか確認してください。');
+  if(!m)return null;mac=m;cr=C.ganCrypt(set,mac);
+  for(let tries=0;tries<3&&!gotState;tries++){await cmd(REQ.st);await new Promise(r=>setTimeout(r,900));}
+  if(!gotState){toast('状態を読めませんでした。揃えてから「今のキューブは揃っている」を押してください。',6000);}
+ }
+ store.set('sct.mac.'+name,mac);
+ setTimeout(()=>cmd(REQ.bat),1500);
+ return{label:'GAN Gen'+gen+(name.startsWith('AiCube')?' / MoYu AI':'')};}
+
+/* GoCube / Rubik's Connected */
+async function goCubeDriver(svc){const rd=await svc.getCharacteristic(UUID.gcr);
+ await sub(rd,v=>{if(v.length<4||v[0]!==0x2a||v[v.length-2]!==0x0d||v[v.length-1]!==0x0a)return;
+  if(v[2]===1){for(let i=0;i<v.length-6;i+=2){const c=v[3+i],ax=[5,2,0,3,1,4][c>>1];if(ax!=null)onCubeMove("URFDLB"[ax]+((c&1)?"'":""));}}
+  else if(v[2]===5)battery(v[3]);});
+ try{const w=await svc.getCharacteristic(UUID.gcw);await w.writeValue(new Uint8Array([0x32]));}catch(e){}
+ toast('キューブが揃っていなければ、揃えてから「今のキューブは揃っている」を押してください',6000);
+ return{label:'GoCube'};}
+
+/* Giiker / Mi Smart */
+async function giikerDriver(svc){const ch=await svc.getCharacteristic(UUID.gir);let first=true;
+ const handle=v=>{const p=C.giikerParse(v);if(first){first=false;if(p.solved)setCubeState(C.solvedState());else toast('揃えてから「今のキューブは揃っている」を押してください',6000);return;}
+  if(p.move)onCubeMove(p.move);};
+ await sub(ch,handle);try{const v=await ch.readValue();handle(new Uint8Array(v.buffer));}catch(e){first=false;}
+ return{label:'Giiker'};}
+
+/* QiYi */
+async function qiyiDriver(name,svc,advMac){
+ const guess=/[0-9A-F]{4}$/i.test(name)?('CC:A3:00:00:'+name.slice(-4,-2)+':'+name.slice(-2)).toUpperCase():null;
+ const saved=store.get('sct.mac.'+name,null);
+ let mac=advMac||saved||guess;if(!mac)mac=await getMac(name,null,null);if(!mac)return null;
+ const ch=await svc.getCharacteristic(UUID.qyc);let got=false;
+ const send=async c=>{try{await ch.writeValue(C.qiyiEncode(c));}catch(e){}};
+ await sub(ch,raw=>{const m=C.qiyiDecode(raw);if(!m)return;const op=m[2];
+  if(op===2||op===3)send(Array.from(m.slice(2,7)));
+  if(op===2){got=true;const nib=[];for(let i=0;i<27;i++)nib.push(m[7+i]);
+   const lo=[],hi=[];nib.forEach(b=>{lo.push(b&15,b>>4);hi.push(b>>4,b&15);});
+   const sv=a=>a.every((c,i)=>c===a[(i/9|0)*9]);
+   if(sv(lo)||sv(hi))setCubeState(C.solvedState());else toast('揃えてから「今のキューブは揃っている」を押してください',6000);
+   if(m.length>35)battery(m[35]);}
+  else if(op===3){got=true;const mv=C.QIYI_MOVES[m[34]];if(mv)onCubeMove(mv);if(m.length>35)battery(m[35]);}});
+ const hello=async mc=>send([0x00,0x6b,0x01,0x00,0x00,0x22,0x06,0x00,0x02,0x08,0x00,...mc.split(':').map(h=>parseInt(h,16)).reverse()]);
+ await hello(mac);await new Promise(r=>setTimeout(r,1500));
+ if(!got){const m=await getMac(name,null,null,'キューブから応答がありません。MAC アドレスを確認してください。');if(!m)return null;mac=m;await hello(mac);}
+ store.set('sct.mac.'+name,mac);
+ return{label:'QiYi'};}
+
+$('btnConnect').onclick=connect;
+if(!navigator.bluetooth)setStatus('このブラウザは Bluetooth 非対応です(Bluefy で開くと接続できます)。長押しで手動計測できます',false);
+newScramble();renderNet();renderStats();renderList();
+}
+</script>
+</body>
+</html>
