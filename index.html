@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>スマートキューブタイマー</title>
-<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブをクロス・F2L・OLL・PLL に分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
+<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブをクロス・F2L・OLL・PLL に分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--card:light-dark(#ffffff,#161b23);--ink:light-dark(#0d1117,#e8edf3);--mut:light-dark(#5d6773,#8b96a3);--line:light-dark(#dde2e8,#262e3a);--acc:#ff5a1f;--ok:#17b26a;--warn:#f5b301;--bad:#f04438}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 button:disabled{opacity:.45}
-.wrap{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+.wrap{max-width:720px;margin:0 auto;padding:8px 12px 12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -25,9 +25,10 @@ button:disabled{opacity:.45}
 <style>
 #frameNote{display:none;background:#fff4d6;color:#4a3500;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px}
 #frameNote a{color:#4a3500;font-weight:700}
-header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-header h1{font-size:clamp(17px,4.6vw,20px);margin:0;flex:1;letter-spacing:.01em}
-#status{font-size:13px;color:var(--mut);width:100%}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+header button{min-height:40px}
+header h1{font-size:clamp(16px,4.4vw,19px);margin:0;flex:1;letter-spacing:.01em}
+#status{font-size:12px;color:var(--mut);width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status b{color:var(--ink)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--ok)}
@@ -40,10 +41,10 @@ header h1{font-size:clamp(17px,4.6vw,20px);margin:0;flex:1;letter-spacing:.01em}
   <div id="status"><span class="dot" id="dot"></span><span id="statusText">未接続(画面の長押しで手動計測できます)</span></div>
 </header>
 <style>
-button.icon{width:44px;padding:0;display:grid;place-items:center}
+button.icon{width:42px;padding:0;display:grid;place-items:center}
 button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#tabs{position:sticky;top:0;z-index:7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);padding:6px 0 10px;margin-top:-4px}
-#tabs button{border:1px solid var(--line);background:var(--card);font-size:15px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+#tabs{position:sticky;top:0;z-index:7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);padding:4px 0 8px}
+#tabs button{border:1px solid var(--line);background:var(--card);font-size:14px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 6px}
 #tabs button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 </style>
@@ -58,9 +59,9 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 </style>
 <main id="vTimer" class="view on">
 <style>
-#scr{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-#scrTop{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-bottom:4px;gap:8px}
-#scrMoves{font:600 calc(22px*var(--ss,1))/1.5 ui-monospace,"SF Mono",Menlo,monospace;display:flex;flex-wrap:wrap;gap:2px 10px}
+#scr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px 8px}
+#scrTop{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin-bottom:0;gap:8px}
+#scrMoves{font:600 calc(clamp(16px,4.9vw,21px)*var(--ss,1))/1.4 ui-monospace,"SF Mono",Menlo,monospace;display:flex;flex-wrap:wrap;gap:2px 10px}
 #scrMoves span{transition:color .15s}
 #scrMoves .done{color:var(--mut);opacity:.45}
 #scrMoves .cur{color:var(--acc);text-decoration:underline;text-underline-offset:5px}
@@ -69,21 +70,21 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 #fix code{font:700 20px ui-monospace,Menlo,monospace}
 </style>
 <section id="scr">
-  <div id="scrTop"><span id="scrLabel">スクランブル</span><button id="btnNext" style="min-height:36px;padding:4px 12px;font-size:14px">次へ</button></div>
+  <div id="scrTop"><span id="scrLabel">スクランブル</span><button id="btnNext" style="min-height:34px;padding:2px 12px;font-size:13px">次へ</button></div>
   <div id="scrMoves"></div>
   <div id="fix">戻す: <code id="fixMoves"></code></div>
 </section>
 
 <style>
-#pad{user-select:none;-webkit-user-select:none;touch-action:none;text-align:center;padding:28px 8px 22px;margin:12px 0;border-radius:20px;background:var(--card);border:1px solid var(--line)}
-#time{font:700 calc(clamp(64px,22vw,132px)*var(--ts,1))/1 ui-monospace,"SF Mono",Menlo,monospace;color:var(--tcol,var(--ink));letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#pad{user-select:none;-webkit-user-select:none;touch-action:none;text-align:center;padding:10px 8px;margin:8px 0;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+#time{font:700 calc(clamp(48px,min(20vw,11.5vh),120px)*var(--ts,1))/1 ui-monospace,"SF Mono",Menlo,monospace;color:var(--tcol,var(--ink));letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #time.hold{color:var(--bad)}#time.go{color:var(--ok)}#time.insp{color:var(--warn)}
-#phase{margin-top:10px;font-size:15px;color:var(--mut);min-height:24px}
-#sub{margin-top:4px;font-size:14px;color:var(--mut);min-height:21px}
-#penBtns{display:flex;gap:8px;justify-content:center;margin-top:12px}
-#penBtns button{min-width:64px}
+#phase{margin-top:4px;font-size:14px;color:var(--mut);min-height:20px}
+#sub{margin-top:2px;font-size:13px;color:var(--mut)}#sub:empty,#splits:empty{display:none}
+#penBtns{display:flex;gap:6px;justify-content:center;margin-top:6px}
+#penBtns button{min-width:56px;min-height:36px;padding:2px 10px;font-size:14px}
 #penBtns button.sel{background:var(--ink);color:var(--bg)}
-#splits{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:8px;font-size:14px;color:var(--mut)}
+#splits{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;margin-top:4px;font-size:13px;color:var(--mut)}
 #splits b{color:var(--ink);font:600 15px ui-monospace,Menlo,monospace;margin-left:4px}
 </style>
 <section id="pad">
@@ -95,29 +96,26 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 </section>
 
 <style>
-#stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
-#stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 2px}
-#stats small{display:block;font-size:12px;color:var(--mut)}
-#stats b{font:600 17px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
-</style>
-<section id="stats"></section>
-
-<style>
-#cubeBox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
-#net{display:grid;grid-template-columns:repeat(12,13px);grid-auto-rows:13px;gap:1px}
+#cubeRow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 10px}
+#cubeRow.nocube{grid-template-columns:minmax(0,1fr)}
+#c3d{--cs:clamp(120px,min(46vw,27vh),230px);width:var(--cs);height:var(--cs);touch-action:none;display:block;cursor:grab}
+#net{display:grid;grid-template-columns:repeat(12,11px);grid-auto-rows:11px;gap:1px}
 #net i{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
-#cubeBtns{display:flex;flex-direction:column;gap:8px}
-#cubeBtns button{font-size:14px;text-align:left}
-#c3d{width:180px;height:180px;touch-action:none;display:block;cursor:grab}
-@media(max-width:380px){#c3d{width:150px;height:150px}}
-@media(max-width:380px){#net{grid-template-columns:repeat(12,10px);grid-auto-rows:10px}}
+#side{display:flex;flex-direction:column;gap:8px}
+#stats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 8px;align-items:baseline}
+#stats small{font-size:12px;color:var(--mut)}
+#stats b{font:600 16px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-align:right}
+#cubeBtns{display:flex;flex-direction:column;gap:6px}
+#cubeBtns button{font-size:12px;min-height:36px;padding:2px 8px;line-height:1.25}
 </style>
-<section id="cubeBox">
-  <canvas id="c3d" width="200" height="200" aria-label="キューブの3D表示(ドラッグで回転)"></canvas>
-  <div id="net"></div>
-  <div id="cubeBtns">
-    <button id="btnSolved">今のキューブは揃っている</button>
-    <button id="btnSkip">スクランブル済みとして開始</button>
+<section id="cubeRow">
+  <div><canvas id="c3d" width="200" height="200" aria-label="キューブの3D表示(ドラッグで回転)"></canvas><div id="net"></div></div>
+  <div id="side">
+    <div id="stats"></div>
+    <div id="cubeBtns">
+      <button id="btnSolved">揃った状態にする</button>
+      <button id="btnSkip">スクランブル済みで開始</button>
+    </div>
   </div>
 </section>
 
@@ -131,21 +129,11 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 #list li span{color:var(--mut);font-size:12px;overflow-wrap:anywhere}
 #list li{cursor:pointer}
 #list li.pb b{color:var(--acc)}
-#help{margin-top:18px;font-size:14px;color:var(--mut)}
+#help{font-size:14px;color:var(--mut)}
 #help summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 #help li{margin-bottom:4px}
 </style>
-<details id="help">
-  <summary>使い方と対応キューブ</summary>
-  <ol>
-    <li>Bluefy でこのページを開き、「キューブを接続」を押してキューブを選びます。</li>
-    <li>表示されたスクランブルどおりに回すと、進み具合が色で表示されます。間違えたら赤字の「戻す」手順で戻せます。</li>
-    <li>スクランブルが終わると準備完了になり、最初の1手でタイマーが自動スタート、揃った瞬間に止まります。</li>
-    <li>接続時にキューブが揃っていない場合は、揃えてから「今のキューブは揃っている」を押してください。</li>
-  </ol>
-  <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
-  <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
-</details>
+
 </main>
 
 <style>
@@ -287,6 +275,21 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
     <div class="row"><span>アクセント色</span><div class="sw" id="accSw"></div></div>
     <div class="row"><span>タイマーの数字の色</span><div class="seg" data-k="tc"></div></div>
   </div>
+  <h3>使い方</h3>
+  <div class="grp" style="padding:4px 14px"><details id="help" style="margin:0">
+  <summary>使い方と対応キューブ</summary>
+  <ol>
+    <li>Bluefy でこのページを開き、「キューブを接続」を押してキューブを選びます。</li>
+    <li>表示されたスクランブルどおりに回すと、進み具合が色で表示されます。間違えたら赤字の「戻す」手順で戻せます。</li>
+    <li>スクランブルが終わると準備完了になり、最初の1手でタイマーが自動スタート、揃った瞬間に止まります。</li>
+    <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
+  </ol>
+  <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
+  <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
+</details></div>
+  <h3>接続ログ(うまくつながらないときに確認用)</h3>
+  <div class="grp" style="padding:10px 14px"><pre id="logBox" style="margin:0;max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere">(まだ記録はありません)</pre>
+  <div style="display:flex;justify-content:flex-end;margin-top:8px"><button id="logCopy">ログをコピー</button></div></div>
   <h3>データ</h3>
   <div class="grp">
     <div class="row"><span>記録を全部消す</span><button id="btnClear">全部消す</button></div>
@@ -473,6 +476,15 @@ G.Core={ST,VIEW,analyze,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,g
 <script>
 {
 const C=window.Core,$=id=>document.getElementById(id);
+/* show unexpected errors on screen and keep the connect button alive even if later setup fails */
+const showErr=m=>{try{const t=document.getElementById('toast');t.textContent='エラー: '+m;t.style.display='block';setTimeout(()=>t.style.display='none',9000);}catch(e){}};
+window.addEventListener('error',e=>showErr((e.message||e.error||'')+(e.lineno?' (行 '+e.lineno+')':'')));
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;showErr(r&&(r.message||r.name)||String(r));});
+$('btnConnect').onclick=()=>connect();
+const clog=[];function L(m){const d=new Date();clog.push(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')+' '+m);if(clog.length>300)clog.shift();$('logBox').textContent=clog.join('\n');}
+window.addEventListener('error',e=>L('エラー: '+(e.message||'')+(e.lineno?' (行 '+e.lineno+')':'')));
+$('logCopy').onclick=async()=>{try{await navigator.clipboard.writeText(clog.join('\n'));toast('コピーしました');}catch(e){toast('コピーできませんでした');}};
+const withTimeout=(p,ms,what)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(what+'が'+(ms/1000)+'秒たっても終わりませんでした')),ms))]);
 const COLORS=['#f7f8fa','#ee2b2b','#12b04f','#ffd51a','#ff8b14','#1f6cf0'];
 /* ---- storage ---- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
@@ -575,7 +587,9 @@ function Cube3D(cv){
  return{resize,setState(s){queue=[];anim=null;st=s.slice();kick();},
   turn(f,d,dur){queue.push({f,d,dur});if(!anim)next(performance.now());kick();},
   busy:()=>!!anim||queue.length>0};}
-window.v3d=Cube3D($('c3d'));window.r3dv=Cube3D($('r3d'));
+const NOOP3D={resize(){},setState(){},turn(){},busy:()=>false};
+try{window.v3d=Cube3D($('c3d'));}catch(e){window.v3d=NOOP3D;showErr('3D表示: '+e.message);}
+try{window.r3dv=Cube3D($('r3d'));}catch(e){window.r3dv=NOOP3D;showErr('3D表示: '+e.message);}
 
 /* ---- timer display ---- */
 const fmt=ms=>{if(ms===Infinity)return'DNF';if(ms==null)return'-';const s=ms/1000;if(s<60)return s.toFixed(2);const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(2).padStart(5,'0');};
@@ -628,7 +642,7 @@ function onCubeMove(m){
  if(phase==='solving')rec.push([m,Math.round(at-t0)]);
  const qs=n===2?[1,1]:[n===1?1:-1];
  for(const d of qs){
-  cube=C.applyQ(cube,f,d===1?1:3);v3d.turn(f,d);
+  cube=C.applyQ(cube,f,d===1?1:3);try{v3d.turn(f,d);}catch(e){}
   if(phase==='scramble'||phase==='done'){
    if(phase==='done')newScramble();
    trackScramble(f,d);
@@ -659,10 +673,9 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/INPUT|BUTTON/.t
 addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();padUp();}});
 
 /* ---- stats & list ---- */
-function renderStats(){const vals=solves.map(C.val),ok=vals.filter(v=>v!==Infinity);
- const best=ok.length?Math.min(...ok):null,mean=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
- const items=[['ベスト',best],['ao5',C.avgN(solves,5)],['ao12',C.avgN(solves,12)],['平均',mean],['回数',solves.length]];
- $('stats').innerHTML=items.map(([k,v])=>`<div><small>${k}</small><b>${k==='回数'?v:fmt(v)}</b></div>`).join('');}
+function renderStats(){const ok=solves.map(C.val).filter(v=>v!==Infinity);
+ const best=ok.length?Math.min(...ok):null;
+ $('stats').innerHTML=[['ベスト',fmt(best)],['ao5',fmt(C.avgN(solves,5))],['ao12',fmt(C.avgN(solves,12))],['回数',solves.length]].map(([k,v])=>`<small>${k}</small><b>${v}</b>`).join('');}
 function matcher(q){q=(q||'').trim().toLowerCase().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
  if(!q)return null;
  if(q==='dnf')return s=>s.pen===-1;
@@ -789,7 +802,7 @@ function applyCfg(){const r=document.documentElement;
  document.body.style.zoom=cfg.zs===1?'':cfg.zs;
  if(cfg.net===false&&!cfg.viewSet){cfg.view='off';}cfg.viewSet=1;
  $('net').style.display=cfg.view==='net'?'':'none';$('c3d').style.display=cfg.view==='3d'?'':'none';
- $('cubeBox').style.gridTemplateColumns=cfg.view==='off'?'minmax(0,1fr)':'';
+ $('cubeRow').classList.toggle('nocube',cfg.view==='off');
  $('rNet').style.display=cfg.view==='3d'?'none':'';$('r3d').style.display=cfg.view==='3d'?'':'none';$('replay').classList.toggle('is3d',cfg.view==='3d');
  if(window.v3d){v3d.resize();v3d.setState(cube);}if(window.r3dv)r3dv.resize();
  document.querySelectorAll('#settings .seg').forEach(el=>{const k=el.dataset.k;
@@ -856,21 +869,23 @@ async function connect(){
  const isCancel=e=>e&&(e.name==='NotFoundError'||/cancel|キャンセル/i.test(desc(e)));
  let lvl=store.get('sct.optlvl',0),lastErr=null;device=null;
  while(lvl<levels.length){const t=Date.now();
-  try{device=await navigator.bluetooth.requestDevice(levels[lvl]);store.set('sct.optlvl',lvl);break;}
-  catch(e){lastErr=e;console.error(e);
+  try{L('キューブ選択画面を表示(方式 '+lvl+')');device=await navigator.bluetooth.requestDevice(levels[lvl]);store.set('sct.optlvl',lvl);break;}
+  catch(e){lastErr=e;console.error(e);L('選択画面の結果: '+desc(e));
    if(isCancel(e)||Date.now()-t>1500)return;// the picker was shown and closed by the user
    lvl++;}}
  if(!device){store.set('sct.optlvl',0);toast('接続できませんでした: '+desc(lastErr),8000);return;}
- const name=device.name||'cube';
+ const name=device.name||'cube';L('選択されたキューブ: '+name);
+ setStatus(`<b>${esc(name)}</b> を選択しました`,false);
+ let advMac=null;const savedMac=store.get('sct.mac.'+name,null);
+ if(savedMac)L('保存済みの MAC を使います: '+savedMac);
+ if(!savedMac&&/^(GAN|MG|AiCube|WCU_MY3|QY-QYSC|XMD)/.test(name)){L('MAC アドレスの自動取得を開始');setStatus(`<b>${esc(name)}</b> の MAC アドレスを取得中…(最大8秒)`,false);
+  advMac=await macFromAdv(device,/^(GAN|MG|AiCube)/.test(name)?'gan':'other');L('MAC 自動取得の結果: '+(advMac||'取得できず'));}
  setStatus(`<b>${esc(name)}</b> に接続中…`,false);
- let advMac=null;
- if(/^(GAN|MG|AiCube|WCU_MY3|QY-QYSC|XMD)/.test(name)){setStatus(`<b>${esc(name)}</b> の MAC アドレスを取得中…(最大8秒)`,false);
-  advMac=await macFromAdv(device,/^(GAN|MG|AiCube)/.test(name)?'gan':'other');}
- setStatus(`<b>${esc(name)}</b> に接続中…`,false);
- device.addEventListener('gattserverdisconnected',onDisc);
- try{const srv=await device.gatt.connect();
+ device.removeEventListener('gattserverdisconnected',onDisc);device.addEventListener('gattserverdisconnected',onDisc);
+ try{L('Bluetooth 接続を開始');const srv=await withTimeout(device.gatt.connect(),15000,'Bluetooth 接続');L('Bluetooth 接続 OK');
+  setStatus(`<b>${esc(name)}</b> の種類を確認中…`,false);
   let s;
-  if(s=await trySvc(srv,UUID.mys))driver=await moyu32Driver(name,s,advMac);
+  if(s=await trySvc(srv,UUID.mys)){L('MoYu(WCU_MY3)方式を検出');driver=await moyu32Driver(name,s,advMac);}
   else if(s=await trySvc(srv,UUID.g2s)){const r=await tryChar(s,UUID.g2r);
    if(r)driver=await ganDriver(2,name,s,r,await s.getCharacteristic(UUID.g2w),advMac);
    else driver=await goCubeDriver(s);}
@@ -882,7 +897,9 @@ async function connect(){
   if(!driver){device.gatt.disconnect();return;}
   connected=true;$('btnConnect').textContent='切断';$('btnConnect').classList.remove('pri');
   setStatus(`<b>${esc(name)}</b> 接続中(${driver.label})`,true);renderPhase();
- }catch(e){console.error(e);toast('接続エラー: '+e.message,5000);try{device.gatt.disconnect();}catch(_){}}
+ }catch(e){console.error(e);L('接続エラー: '+(e&&e.message||e));setStatus('接続できませんでした。Bluefy を一度終了し、キューブの電源を入れ直してから試してください',false);
+  toast('接続エラー: '+(e&&e.message||e),8000);try{device.gatt.disconnect();}catch(_){}}
+ if(driver)L('接続完了: '+driver.label);
 }
 function onDisc(){connected=false;driver=null;$('btnConnect').textContent='キューブを接続';$('btnConnect').classList.add('pri');setStatus('切断されました(長押しで手動計測できます)',false);renderPhase();}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -919,7 +936,7 @@ async function ganDriver(gen,name,svc,rd,wr,advMac){
   const m=await getMac(name,null,null,'キューブの状態を読めませんでした。MAC アドレスが正しいか確認してください。');
   if(!m)return null;mac=m;cr=C.ganCrypt(set,mac);
   for(let tries=0;tries<3&&!gotState;tries++){await cmd(REQ.st);await new Promise(r=>setTimeout(r,900));}
-  if(!gotState){toast('状態を読めませんでした。揃えてから「今のキューブは揃っている」を押してください。',6000);}
+  if(!gotState){toast('状態を読めませんでした。揃えてから「揃った状態にする」を押してください。',6000);}
  }
  store.set('sct.mac.'+name,mac);
  setTimeout(()=>cmd(REQ.bat),1500);
@@ -930,18 +947,18 @@ async function moyu32Driver(name,svc,advMac){
  const guess=/[0-9A-F]{4}$/i.test(name)?('CF:30:16:00:'+name.slice(-4,-2)+':'+name.slice(-2)).toUpperCase():null;
  const saved=store.get('sct.mac.'+name,null);
  let mac=advMac||saved||guess;if(!mac)mac=await getMac(name,null,null);if(!mac)return null;
- let cr=C.ganCrypt(C.MY32_KEY,mac),last=-1,gotState=false;
- const rd=await svc.getCharacteristic(UUID.myr),wr=await svc.getCharacteristic(UUID.myw);
- const cmd=async op=>{const m=new Uint8Array(20);m[0]=op;try{await wr.writeValue(cr.enc(m));}catch(e){}};
- await sub(rd,raw=>{const bs=C.bits(cr.dec(raw)),bw=(a,b)=>C.bw(bs,a,b),t=bw(0,8);
+ L('MoYu: MAC '+mac+' で暗号鍵を作成');let cr=C.ganCrypt(C.MY32_KEY,mac),last=-1,gotState=false,pk=0;
+ const rd=await svc.getCharacteristic(UUID.myr),wr=await svc.getCharacteristic(UUID.myw);L('MoYu: 送受信の窓口を取得');
+ const cmd=async op=>{const m=new Uint8Array(20);m[0]=op;try{await withTimeout(wr.writeValue(cr.enc(m)),3000,'送信');}catch(e){L('MoYu: 送信エラー '+(e&&e.message||e));}};
+ await withTimeout(sub(rd,raw=>{const bs=C.bits(cr.dec(raw)),bw=(a,b)=>C.bw(bs,a,b),t=bw(0,8);if(pk++<6)L('MoYu: 受信 種類='+t+' 長さ='+raw.length);
   if(t===163){if(gotState)return;const f=C.my32Facelets(bs.slice(8,152));if(f){gotState=true;last=bw(152,8);setCubeState(f);}}
   else if(t===164)battery(bw(8,8));
   else if(t===165){if(!gotState)return;const cnt=bw(88,8);if(cnt===last)return;
    const diff=Math.min((cnt-last)&0xff,5);last=cnt;const mv=[];
    for(let i=0;i<5;i++){const m=bw(96+i*5,5);mv.push(m<12?"FBUDLR"[m>>1]+(m&1?"'":""):null);}
-   for(let i=diff-1;i>=0;i--)if(mv[i])onCubeMove(mv[i]);}});
+   for(let i=diff-1;i>=0;i--)if(mv[i])onCubeMove(mv[i]);}}),10000,'通知の開始');L('MoYu: 通知を開始');
  const tryState=async()=>{for(let k=0;k<3&&!gotState;k++){await cmd(163);await new Promise(r=>setTimeout(r,900));}};
- await cmd(161);await tryState();
+ await cmd(161);await tryState();L('MoYu: 状態の受信 '+(gotState?'OK':'できず'));
  if(!gotState&&guess&&mac!==guess){mac=guess;cr=C.ganCrypt(C.MY32_KEY,mac);await tryState();}
  if(!gotState){const m=await getMac(name,null,guess,'キューブの状態を読めませんでした。MAC アドレスを確認してください(WCU Cube アプリのキューブ情報などで確認できます)。');
   if(!m)return null;mac=m;cr=C.ganCrypt(C.MY32_KEY,mac);await tryState();
@@ -956,12 +973,12 @@ async function goCubeDriver(svc){const rd=await svc.getCharacteristic(UUID.gcr);
   if(v[2]===1){for(let i=0;i<v.length-6;i+=2){const c=v[3+i],ax=[5,2,0,3,1,4][c>>1];if(ax!=null)onCubeMove("URFDLB"[ax]+((c&1)?"'":""));}}
   else if(v[2]===5)battery(v[3]);});
  try{const w=await svc.getCharacteristic(UUID.gcw);await w.writeValue(new Uint8Array([0x32]));}catch(e){}
- toast('キューブが揃っていなければ、揃えてから「今のキューブは揃っている」を押してください',6000);
+ toast('キューブが揃っていなければ、揃えてから「揃った状態にする」を押してください',6000);
  return{label:'GoCube'};}
 
 /* Giiker / Mi Smart */
 async function giikerDriver(svc){const ch=await svc.getCharacteristic(UUID.gir);let first=true;
- const handle=v=>{const p=C.giikerParse(v);if(first){first=false;if(p.solved)setCubeState(C.solvedState());else toast('揃えてから「今のキューブは揃っている」を押してください',6000);return;}
+ const handle=v=>{const p=C.giikerParse(v);if(first){first=false;if(p.solved)setCubeState(C.solvedState());else toast('揃えてから「揃った状態にする」を押してください',6000);return;}
   if(p.move)onCubeMove(p.move);};
  await sub(ch,handle);try{const v=await ch.readValue();handle(new Uint8Array(v.buffer));}catch(e){first=false;}
  return{label:'Giiker'};}
@@ -978,7 +995,7 @@ async function qiyiDriver(name,svc,advMac){
   if(op===2){got=true;const nib=[];for(let i=0;i<27;i++)nib.push(m[7+i]);
    const lo=[],hi=[];nib.forEach(b=>{lo.push(b&15,b>>4);hi.push(b>>4,b&15);});
    const sv=a=>a.every((c,i)=>c===a[(i/9|0)*9]);
-   if(sv(lo)||sv(hi))setCubeState(C.solvedState());else toast('揃えてから「今のキューブは揃っている」を押してください',6000);
+   if(sv(lo)||sv(hi))setCubeState(C.solvedState());else toast('揃えてから「揃った状態にする」を押してください',6000);
    if(m.length>35)battery(m[35]);}
   else if(op===3){got=true;const mv=C.QIYI_MOVES[m[34]];if(mv)onCubeMove(mv);if(m.length>35)battery(m[35]);}});
  const hello=async mc=>send([0x00,0x6b,0x01,0x00,0x00,0x22,0x06,0x00,0x02,0x08,0x00,...mc.split(':').map(h=>parseInt(h,16)).reverse()]);
