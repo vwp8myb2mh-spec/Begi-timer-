@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>スマートキューブタイマー</title>
-<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。各ソルブをクロス・F2L・OLL・PLL に分けた再現と展開図のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
+<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブをクロス・F2L・OLL・PLL に分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--card:light-dark(#ffffff,#161b23);--ink:light-dark(#0d1117,#e8edf3);--mut:light-dark(#5d6773,#8b96a3);--line:light-dark(#dde2e8,#262e3a);--acc:#ff5a1f;--ok:#17b26a;--warn:#f5b301;--bad:#f04438}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -108,9 +108,12 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 #net i{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
 #cubeBtns{display:flex;flex-direction:column;gap:8px}
 #cubeBtns button{font-size:14px;text-align:left}
+#c3d{width:180px;height:180px;touch-action:none;display:block;cursor:grab}
+@media(max-width:380px){#c3d{width:150px;height:150px}}
 @media(max-width:380px){#net{grid-template-columns:repeat(12,10px);grid-auto-rows:10px}}
 </style>
 <section id="cubeBox">
+  <canvas id="c3d" width="200" height="200" aria-label="キューブの3D表示(ドラッグで回転)"></canvas>
   <div id="net"></div>
   <div id="cubeBtns">
     <button id="btnSolved">今のキューブは揃っている</button>
@@ -198,6 +201,8 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 #dMeta{color:var(--mut);font-size:14px}
 #dScr{font:600 16px/1.5 ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
 #replay{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+#r3d{width:100%;height:280px;touch-action:none;display:block;cursor:grab;grid-column:1/-1}
+#replay.is3d{grid-template-columns:minmax(0,1fr)}
 #rNet{display:grid;grid-template-columns:repeat(12,15px);grid-auto-rows:15px;gap:1px}
 #rNet i{border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
 @media(max-width:400px){#rNet{grid-template-columns:repeat(12,11px);grid-auto-rows:11px}}
@@ -221,6 +226,7 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
   <div id="dMeta"></div>
   <div id="dScr"></div>
   <div id="replay">
+    <canvas id="r3d" width="300" height="260" aria-label="リプレイの3D表示(ドラッグで回転)"></canvas>
     <div id="rNet"></div>
     <div id="rCtl"><div id="rInfo"></div><input type="range" id="rSlider" min="0" value="0" aria-label="リプレイ位置"><div style="display:flex;gap:8px"><button id="rPrev" aria-label="1手戻る">◀</button><button id="rPlay" class="pri" style="flex:1">再生</button><button id="rNext" aria-label="1手進む">▶</button></div></div>
   </div>
@@ -267,7 +273,7 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
   <h3>計測</h3>
   <div class="grp">
     <label class="row"><span>15秒インスペクション</span><input type="checkbox" class="tg" id="optInsp"></label>
-    <label class="row"><span>キューブの展開図を表示</span><input type="checkbox" class="tg" id="optNet"></label>
+    <div class="row"><span>キューブの表示</span><div class="seg" data-k="view"></div></div>
   </div>
   <h3>文字サイズ</h3>
   <div class="grp">
@@ -459,7 +465,7 @@ function analyze(start,rec){
  stages.push(seg('OLL',f2lAt,ollAt),seg('PLL',ollAt,n));
  return{face,states,stages};}
 
-G.Core={analyze,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
+G.Core={ST,VIEW,analyze,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
  FACES,solvedState,applyQ,parseMove,applyMoves,isSolved,sameState,cubieToFacelet,ganFacelets,genScramble,val,avgN,MOVE};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -467,7 +473,7 @@ G.Core={analyze,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,
 <script>
 {
 const C=window.Core,$=id=>document.getElementById(id);
-const COLORS=['#ffffff','#e8312b','#16a34a','#ffd21f','#ff8a1f','#2563eb'];
+const COLORS=['#f7f8fa','#ee2b2b','#12b04f','#ffd51a','#ff8b14','#1f6cf0'];
 /* ---- storage ---- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 let solves=store.get('sct.solves',[]);
@@ -514,6 +520,62 @@ function renderNet(){const pos={U:[3,0],L:[0,3],F:[3,3],R:[6,3],B:[9,3],D:[3,6]}
  for(const f of C.FACES){const[x,y]=pos[f],o=C.FACES.indexOf(f)*9;
   for(let i=0;i<9;i++)h+=`<i style="grid-column:${x+i%3+1};grid-row:${y+(i/3|0)+1};background:${COLORS[cube[o+i]]}"></i>`;}
  $('net').innerHTML=h;}
+
+/* ---- 3D cube (canvas, no library) ---- */
+function Cube3D(cv){
+ const ctx=cv.getContext('2d');let W=0,H=0,dpr=1;
+ const DEF={yaw:-0.62,pitch:0.5};let yaw=DEF.yaw,pitch=DEF.pitch;
+ let st=C.solvedState(),queue=[],anim=null,raf=0;
+ const CUB=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)if(x||y||z)CUB.push([x,y,z]);
+ const NRM=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ const stk=C.ST.map((t,i)=>({c:t.p,n:t.n,i}));
+ const byCub=new Map(CUB.map(c=>[c.join(),[]]));stk.forEach(k=>byCub.get(k.c.join()).push(k));
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const rot=(v,a,th)=>{const c=Math.cos(th),s=Math.sin(th),k=dot(a,v)*(1-c),x=cross(a,v);return[v[0]*c+x[0]*s+a[0]*k,v[1]*c+x[1]*s+a[1]*k,v[2]*c+x[2]*s+a[2]*k];};
+ function cam(v){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const x=v[0]*cy+v[2]*sy,z1=-v[0]*sy+v[2]*cy;return[x,v[1]*cp-z1*sp,v[1]*sp+z1*cp];}
+ const D=9;
+ function proj(r){const f=Math.min(W,H)*1.62,k=f/(D-r[2]);return[W/2+r[0]*k,H/2-r[1]*k];}
+ function quad(ctr,n,h){// square of half-size h on plane with normal n
+  const u=Math.abs(n[0])?[0,1,0]:[1,0,0],v=cross(n,u);
+  return[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>[ctr[0]+(u[0]*a+v[0]*b)*h,ctr[1]+(u[1]*a+v[1]*b)*h,ctr[2]+(u[2]*a+v[2]*b)*h]);}
+ function roundPath(p,f){const L=p.length,lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];ctx.beginPath();
+  for(let i=0;i<L;i++){const P=p[i],A=lerp(P,p[(i+L-1)%L],f),B=lerp(P,p[(i+1)%L],f);i?ctx.lineTo(A[0],A[1]):ctx.moveTo(A[0],A[1]);ctx.quadraticCurveTo(P[0],P[1],B[0],B[1]);}ctx.closePath();}
+ const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16);const f=c=>Math.max(0,Math.min(255,Math.round(c*k)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`;};
+ function draw(now){
+  let ax=null,th=0;
+  if(anim){const t=Math.min(1,(now-anim.t0)/anim.dur);const e=t<.5?2*t*t:1-(-2*t+2)**2/2;ax=C.VIEW[anim.f][0];th=-anim.d*Math.PI/2*e;}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const tf=(v,c)=>ax&&dot(c,ax)===1?rot(v,ax,th):v;
+  const items=CUB.map(c=>({c,r:cam(tf(c,c))})).sort((a,b)=>a.r[2]-b.r[2]);
+  for(const{c}of items){
+   for(const n of NRM){const nn=tf(n,c),rn=cam(nn);const ctr=[c[0]+n[0]*.48,c[1]+n[1]*.48,c[2]+n[2]*.48];
+    const rc=cam(tf(ctr,c));if(rn[0]*(0-rc[0])+rn[1]*(0-rc[1])+rn[2]*(D-rc[2])<=0)continue;
+    const k=byCub.get(c.join()).find(q=>q.n[0]===n[0]&&q.n[1]===n[1]&&q.n[2]===n[2]);
+    // stickerless: the whole piece face is coloured plastic with rounded corners; inner faces are dark core plastic
+    const pts=quad(ctr,n,.47).map(v=>proj(cam(tf(v,c))));
+    const light=.74+.26*Math.max(0,(rn[1]*.6+rn[2]*.8));
+    roundPath(pts,.16);ctx.fillStyle=k?shade(COLORS[st[k.i]],light):shade('#30333a',light);ctx.fill();
+    if(k){ctx.lineWidth=1;ctx.strokeStyle='rgba(0,0,0,.14)';ctx.stroke();}}}
+  if(anim&&now-anim.t0>=anim.dur){st=C.applyQ(st,anim.f,anim.d===1?1:3);anim=null;next(now);}
+  raf=anim?requestAnimationFrame(draw):0;}
+ function next(now){if(anim||!queue.length)return;
+  while(queue.length>3){const q=queue.shift();st=C.applyQ(st,q.f,q.d===1?1:3);}// catch up when moves pile up
+  const q=queue.shift();anim={f:q.f,d:q.d,t0:now,dur:q.dur||(queue.length?70:130)};}
+ function kick(){if(!raf)raf=requestAnimationFrame(draw);}
+ function resize(){const r=cv.getBoundingClientRect();if(!r.width)return;dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);kick();}
+ // drag to look around, double-tap to reset
+ let drag=null,lastTap=0;
+ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);
+  const t=Date.now();if(t-lastTap<300){yaw=DEF.yaw;pitch=DEF.pitch;kick();}lastTap=t;});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};kick();});
+ const up=()=>{drag=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ new ResizeObserver(resize).observe(cv);
+ return{resize,setState(s){queue=[];anim=null;st=s.slice();kick();},
+  turn(f,d,dur){queue.push({f,d,dur});if(!anim)next(performance.now());kick();},
+  busy:()=>!!anim||queue.length>0};}
+window.v3d=Cube3D($('c3d'));window.r3dv=Cube3D($('r3d'));
 
 /* ---- timer display ---- */
 const fmt=ms=>{if(ms===Infinity)return'DNF';if(ms==null)return'-';const s=ms/1000;if(s<60)return s.toFixed(2);const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(2).padStart(5,'0');};
@@ -566,7 +628,7 @@ function onCubeMove(m){
  if(phase==='solving')rec.push([m,Math.round(at-t0)]);
  const qs=n===2?[1,1]:[n===1?1:-1];
  for(const d of qs){
-  cube=C.applyQ(cube,f,d===1?1:3);
+  cube=C.applyQ(cube,f,d===1?1:3);v3d.turn(f,d);
   if(phase==='scramble'||phase==='done'){
    if(phase==='done')newScramble();
    trackScramble(f,d);
@@ -575,7 +637,7 @@ function onCubeMove(m){
   if(phase==='solving'&&C.isSolved(cube)){finishSolve(at);break;}
  }
  renderNet();renderScr();}
-function setCubeState(st){cube=st;pos=0;errs=[];renderNet();
+function setCubeState(st){cube=st;pos=0;errs=[];renderNet();v3d.setState(cube);
  if(phase==='scramble'&&C.sameState(cube,target))scrambledReady();renderScr();}
 
 /* ---- manual timer (pad / space) ---- */
@@ -679,24 +741,29 @@ function openDetail(s){cur=s;stopPlay();
  ['dOK','dP2','dDNF'].forEach(id=>$(id).classList.remove('sel'));$(s.pen===-1?'dDNF':s.pen===2000?'dP2':'dOK').classList.add('sel');
  ana=s.rec&&s.st0?C.analyze(unpack(s.st0),s.rec):null;
  $('replay').style.display=ana?'grid':'none';$('dCopy').style.display=ana?'':'none';
- if(ana){$('rSlider').max=s.rec.length;setIdx(s.rec.length);}
+ if(ana){$('rSlider').max=s.rec.length;rIdx=0;setIdx(0);}
  else $('recon').innerHTML='<div class="empty">このソルブは手動計測のため、再現データがありません。</div>';
- $('detail').style.display='block';$('detail').scrollTop=0;}
+ $('detail').style.display='block';$('detail').scrollTop=0;r3dv.resize();}
 function reconHTML(){const s=cur;let k=0;
  const stg=ana.stages||[{name:'全体',a:0,b:s.rec.length,t:s.t,moves:s.rec.map(r=>r[0])}];
  return stg.map(st=>{const ms=st.moves.map((m,j)=>`<s class="${st.a+j+1===rIdx?'cur':''}">${m}</s>`).join(' ');
   return`<div class="st"><header><b>${st.name}</b><span>${(st.t/1000).toFixed(2)} 秒 · ${st.moves.length} 手</span></header><code>${ms||'(スキップ)'}</code></div>`;}).join('')+
   (ana.stages?'':'<div class="empty">段階の切れ目を判定できなかったので、全体の手順だけ表示しています。</div>');}
-function setIdx(i){rIdx=Math.max(0,Math.min(i,cur.rec.length));$('rSlider').value=rIdx;
+function setIdx(i,animate){const n=Math.max(0,Math.min(i,cur.rec.length));
+ if(animate&&n===rIdx+1){const m=cur.rec[rIdx][0],{f,n:q}=C.parseMove(m);const prevT=rIdx?cur.rec[rIdx-1][1]:0;
+  const dur=Math.max(60,Math.min(220,(cur.rec[rIdx][1]-prevT)*.85));
+  (q===2?[1,1]:[q===1?1:-1]).forEach(d=>r3dv.turn(f,d,q===2?dur/2:dur));}
+ else r3dv.setState(ana.states[n]);
+ rIdx=n;$('rSlider').value=rIdx;
  $('rNet').innerHTML=netHTML(ana.states[rIdx]);
  const t=rIdx?cur.rec[rIdx-1][1]:0;$('rInfo').textContent=`${(t/1000).toFixed(2)} 秒 · ${rIdx}/${cur.rec.length} 手`+(rIdx?`  ${cur.rec[rIdx-1][0]}`:'');
  $('recon').innerHTML=reconHTML();}
 function stopPlay(){clearTimeout(rTimer);rTimer=null;$('rPlay').textContent='再生';}
 function play(){if(rTimer){stopPlay();return;}if(rIdx>=cur.rec.length)setIdx(0);$('rPlay').textContent='停止';
  const step=()=>{if(rIdx>=cur.rec.length){stopPlay();return;}const prevT=rIdx?cur.rec[rIdx-1][1]:0,dt=cur.rec[rIdx][1]-prevT;
-  rTimer=setTimeout(()=>{setIdx(rIdx+1);step();},Math.min(Math.max(dt,40),1500));};step();}
+  rTimer=setTimeout(()=>{setIdx(rIdx+1,true);step();},Math.min(Math.max(dt,40),1500));};step();}
 $('rSlider').oninput=e=>{stopPlay();setIdx(+e.target.value);};
-$('rPrev').onclick=()=>{stopPlay();setIdx(rIdx-1);};$('rNext').onclick=()=>{stopPlay();setIdx(rIdx+1);};$('rPlay').onclick=play;
+$('rPrev').onclick=()=>{stopPlay();setIdx(rIdx-1);};$('rNext').onclick=()=>{stopPlay();setIdx(rIdx+1,true);};$('rPlay').onclick=play;
 $('dClose').onclick=()=>{stopPlay();$('detail').style.display='none';};
 $('dOK').onclick=()=>{setPenOf(cur,0);openDetail(cur);};$('dP2').onclick=()=>{setPenOf(cur,2000);openDetail(cur);};$('dDNF').onclick=()=>{setPenOf(cur,-1);openDetail(cur);};
 let delArm=0;$('dDel').onclick=e=>{if(Date.now()-delArm<3000){delSolve(cur);stopPlay();$('detail').style.display='none';e.target.textContent='このソルブを削除';}else{delArm=Date.now();e.target.textContent='もう一度押すと削除';setTimeout(()=>e.target.textContent='このソルブを削除',3000);}};
@@ -710,17 +777,21 @@ $('btnSkip').onclick=()=>{if(phase==='scramble'||phase==='done'){if(phase==='don
 $('optInsp').onchange=e=>{inspOn=e.target.checked;store.set('sct.insp',inspOn);};
 
 /* ---- settings ---- */
-const SET_DEF={ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',net:true};
+const SET_DEF={ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',view:'3d'};
 let cfg=Object.assign({},SET_DEF,store.get('sct.cfg',{}));
 const OPTS={ts:[['小',.75],['標準',1],['大',1.15],['特大',1.3]],ss:[['小',.8],['標準',1],['大',1.25]],zs:[['小',.9],['標準',1],['大',1.12]],
- theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
+ view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
 const ACCS=[['オレンジ','#ff5a1f'],['青','#2563eb'],['緑','#16a34a'],['紫','#9333ea'],['ピンク','#e11d74'],['水色','#0891b2'],['黄土','#d97706']];
 function applyCfg(){const r=document.documentElement;
  r.style.setProperty('--ts',cfg.ts);r.style.setProperty('--ss',cfg.ss);r.style.setProperty('--acc',cfg.acc);
  r.style.setProperty('--tcol',cfg.tc==='acc'?cfg.acc:'var(--ink)');
  if(cfg.theme==='auto')delete r.dataset.theme;else r.dataset.theme=cfg.theme;
  document.body.style.zoom=cfg.zs===1?'':cfg.zs;
- $('net').style.display=cfg.net?'':'none';$('optNet').checked=cfg.net;
+ if(cfg.net===false&&!cfg.viewSet){cfg.view='off';}cfg.viewSet=1;
+ $('net').style.display=cfg.view==='net'?'':'none';$('c3d').style.display=cfg.view==='3d'?'':'none';
+ $('cubeBox').style.gridTemplateColumns=cfg.view==='off'?'minmax(0,1fr)':'';
+ $('rNet').style.display=cfg.view==='3d'?'none':'';$('r3d').style.display=cfg.view==='3d'?'':'none';$('replay').classList.toggle('is3d',cfg.view==='3d');
+ if(window.v3d){v3d.resize();v3d.setState(cube);}if(window.r3dv)r3dv.resize();
  document.querySelectorAll('#settings .seg').forEach(el=>{const k=el.dataset.k;
   el.innerHTML=OPTS[k].map(([l,v])=>`<button data-v="${v}" class="${cfg[k]==v?'on':''}">${l}</button>`).join('');});
  $('accSw').innerHTML=ACCS.map(([l,c])=>`<button aria-label="${l}" data-c="${c}" style="background:${c}" class="${cfg.acc===c?'on':''}"></button>`).join('');
@@ -728,7 +799,6 @@ function applyCfg(){const r=document.documentElement;
 document.querySelectorAll('#settings .seg').forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  const k=el.dataset.k,v=b.dataset.v;cfg[k]=isNaN(+v)?v:+v;applyCfg();}));
 $('accSw').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.acc=b.dataset.c;applyCfg();}});
-$('optNet').onchange=e=>{cfg.net=e.target.checked;applyCfg();};
 $('btnSet').onclick=()=>{$('settings').style.display='block';$('settings').scrollTop=0;};
 $('sClose').onclick=()=>{$('settings').style.display='none';};
 applyCfg();
