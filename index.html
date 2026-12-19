@@ -240,6 +240,7 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
 #recon .st header span{color:var(--mut)}
 #recon .st header em{font-style:normal;font-size:12px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px}
 #recon .meta{font-size:12px;color:var(--mut);margin-top:1px}
+#recon code .gap{display:inline-block;font:600 10px ui-monospace,Menlo,monospace;color:var(--mut);background:var(--bg);border:1px dashed var(--line);border-radius:5px;padding:0 4px;margin:0 4px 0 0;vertical-align:2px}
 #recon .sum{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mut)}#recon .sum b{color:var(--ink)}
 .stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 6px;background:var(--line)}.stack i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
@@ -305,6 +306,7 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
     <label class="row"><span>15秒インスペクション</span><input type="checkbox" class="tg" id="optInsp"></label>
     <div class="row"><span>キューブの表示</span><div class="seg" data-k="view"></div></div>
     <div class="row"><span>ソルブの解析方法</span><div class="seg" data-k="method"></div></div>
+    <div class="row"><span>M・S・E とみなす時間幅<br><small style="color:var(--mut)">左右の面がこの時間内に続けて回るとスライス1手</small></span><div class="seg" data-k="sliceGap"></div></div>
   </div>
   <h3>文字サイズ</h3>
   <div class="grp">
@@ -331,7 +333,7 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
     <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
   </ol>
   <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
-  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブはスライス(M・S・E)を向かい合う2面の同時回転として送ってくるので(M = R と L'、S = F' と B、E = U と D')、これをスライスにまとめ、そのあとの面の名前も実際に回した面に直して表示します。手数はスライス1回を1手として数えます。Roux の手順は、FB を左・ブロックの底を下にした握りに合わせて表記します。記録の詳細では、各段階の「認識」(前の段階の最後の手から最初の手までの止まっていた時間)と「実行」(最初の手から最後の手まで)、TPS、CMLL のケース(Sune・AS・H・Pi・U・T・L・O と角の入れ替え方)、EO 開始時の向きずれエッジの枚数を表示します。統計では CMLL のケース別に、時間がかかる順で並べます。r などのワイドムーブは、キューブからは反対側の1面の回転(r なら L)として届くため、区別できません。</p>
+  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブはスライス(M・S・E)を向かい合う2面の同時回転として送ってくるので(M = R と L'、S = F' と B、E = U と D')、これをスライスにまとめ、そのあとの面の名前も実際に回した面に直して表示します。手数は STM(スライス1回=1手、U U は U2 として1手)を基本に、ETM(実際に回した回数)と HTM(外側の面だけで数え、M は2手)も表示します。左右の面がばらばらに届いたとき(R R L' L' など)も合計して M2 などにまとめます。スライスとみなす時間幅は設定で 0.1 / 0.15 / 0.25 秒から選べます。Roux では段階ごとの目安手数(FB 7–9、SB 13–15、CMLL 9–11、LSE 12–15)と比べ、手順の途中で 0.3 秒以上止まった所には止まった時間を表示します。Roux の手順は、FB を左・ブロックの底を下にした握りに合わせて表記します。記録の詳細では、各段階の「認識」(前の段階の最後の手から最初の手までの止まっていた時間)と「実行」(最初の手から最後の手まで)、TPS、CMLL のケース(Sune・AS・H・Pi・U・T・L・O と角の入れ替え方)、EO 開始時の向きずれエッジの枚数を表示します。統計では CMLL のケース別に、時間がかかる順で並べます。r などのワイドムーブは、キューブからは反対側の1面の回転(r なら L)として届くため、区別できません。</p>
   <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
 </details></div>
   <h3>このアプリについて</h3>
@@ -633,16 +635,26 @@ function sliceTokens(rec,gap=150,pm0){const out=[];let pm=Object.assign({U:'U',R
  const turn={M:()=>{const o={...pm};pm.U=o.B;pm.F=o.U;pm.D=o.F;pm.B=o.D;},
   S:()=>{const o={...pm};pm.R=o.U;pm.D=o.R;pm.L=o.D;pm.U=o.L;},
   E:()=>{const o={...pm};pm.R=o.F;pm.B=o.R;pm.L=o.B;pm.F=o.L;}};
- const match=(x,y)=>{for(const sl of SL)for(const[suf,q]of[['',1],["'",3],['2',2]]){
-   const sa=suf===''?sl.sa:suf==="'"?inv(sl.sa):'2',sb=suf===''?sl.sb:suf==="'"?inv(sl.sb):'2';
-   const A=pm[sl.a]+sa,B=pm[sl.b]+sb;if((x===A&&y===B)||(x===B&&y===A))return{m:sl.n+suf,sl:sl.n,q};}return null;};
- for(let i=0;i<rec.length;i++){const x=rec[i],y=rec[i+1];
-  const hit=y&&Math.abs(y[1]-x[1])<=gap?match(x[0],y[0]):null;
-  if(hit){out.push({m:hit.m,end:i+2});for(let k=0;k<hit.q;k++)turn[hit.sl]();i++;continue;}
-  const f=x[0][0],suf=x[0].slice(1),phys=Object.keys(pm).find(k=>pm[k]===f)||f;out.push({m:phys+suf,end:i+1});}
+ const qOf=m=>m.endsWith("'")?3:m.endsWith('2')?2:1;
+ // a slice can arrive as R L', or split into quarters (R R L' L', R L' R L'): add up both faces of the axis in a short burst
+ const slice=i=>{let best=null;
+  for(const sl of SL){const A=pm[sl.a],B=pm[sl.b],ka=sl.sa===''?1:3,kb=sl.sb===''?1:3;let na=0,nb=0,seenA=false,seenB=false;
+   for(let j=i;j<rec.length&&j<i+4;j++){const f=rec[j][0][0];if(f!==A&&f!==B)break;if(rec[j][1]-rec[i][1]>gap*1.6)break;
+    if(f===A){na=(na+qOf(rec[j][0]))%4;seenA=true;}else{nb=(nb+qOf(rec[j][0]))%4;seenB=true;}
+    const q=(na*ka)%4;if(j>i&&seenA&&seenB&&q&&nb===(q*kb)%4)best={sl:sl.n,q,last:j};}
+   if(best)return best;}return null;};
+ for(let i=0;i<rec.length;i++){const x=rec[i];const hit=slice(i);
+  if(hit){const y=rec[hit.last];out.push({m:hit.sl+['','',"2","'"][hit.q],start:i,end:hit.last+1,etm:hit.q===2?2:1,htm:2,t0:x[1],t:y[1]});
+   for(let k=0;k<hit.q;k++)turn[hit.sl]();i=hit.last;continue;}
+  const f=x[0][0],suf=x[0].slice(1),phys=Object.keys(pm).find(k=>pm[k]===f)||f;out.push({m:phys+suf,start:i,end:i+1,etm:suf==='2'?2:1,htm:1,t0:x[1],t:x[1]});}
  out.pm=pm;return out;}
-function mergeSlices(rec,a,b,pm0){const t=sliceTokens(rec,150,pm0).filter(t=>t.end>a&&t.end<=b),o=[];
- for(const x of t){const p=o[o.length-1];if(p&&p.m===x.m&&/^[MSE]'?$/.test(x.m)){p.m=x.m[0]+'2';p.end=x.end;}else o.push({...x});}return o;}
+/* STM tokens: slices count once and two same quarter turns in a row become a half turn (U U -> U2) */
+function mergeSlices(rec,a,b,pm0,gap){const t=sliceTokens(rec,gap||150,pm0).filter(t=>t.end>a&&t.end<=b),o=[];
+ for(const x of t){const p=o[o.length-1];
+  if(p&&p.m===x.m&&/^[URFDLBMSE]'?$/.test(x.m)){p.m=x.m[0]+'2';p.end=x.end;p.t=x.t;p.etm+=x.etm;p.htm=/^[MSE]/.test(x.m)?2:1;}
+  else o.push({...x});}
+ return o;}
+const metrics=tk=>({stm:tk.length,etm:tk.reduce((a,x)=>a+x.etm,0),htm:tk.reduce((a,x)=>a+x.htm,0)});
 /* choose method: in CFOP both side blocks only exist once all of F2L is done; in Roux they come much earlier */
 function analyzeAuto(start,rec){const c=analyze(start,rec),r=analyzeRoux(start,rec);
  if(!r.stages)return Object.assign(c,{method:'cfop'});if(!c.stages)return Object.assign(r,{method:'roux'});
@@ -691,7 +703,7 @@ const EVENTS={
 function stageTimes(rec,st){if(st.b<=st.a)return{rec:0,exe:0};
  const prev=st.a>0?rec[st.a-1][1]:rec[0][1],first=rec[st.a][1],last=rec[st.b-1][1];
  return{rec:Math.max(0,first-prev),exe:Math.max(0,last-first)};}
-G.Core={EVENTS,stageTimes,cmllCase,ST,VIEW,analyze,analyzeRoux,analyzeAuto,mergeSlices,sliceTokens,ROTS,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
+G.Core={metrics,EVENTS,stageTimes,cmllCase,ST,VIEW,analyze,analyzeRoux,analyzeAuto,mergeSlices,sliceTokens,ROTS,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
  FACES,solvedState,applyQ,parseMove,applyMoves,isSolved,sameState,cubieToFacelet,ganFacelets,genScramble,val,avgN,MOVE};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -876,13 +888,14 @@ function anaOf(s){if(!s.rec||!s.st0)return null;const st=unpack(s.st0),m=(cfgRef
  return C.analyzeAuto(st,s.rec);}
 const grpKey=n=>n.split(' ')[0];
 function groups(a){const o=[];a.stages.forEach(x=>{const k=grpKey(x.name);let g=o.find(y=>y.k===k);if(!g)o.push(g={k,t:0,n:0});g.t+=x.t;g.n+=stageTokens(a,x).length;});return o;}
-function stageTokens(a,st){return C.mergeSlices(a.rec,st.a,st.b,a.info&&a.info.grip);}
+const sGap=()=>(cfgRef&&cfgRef.sliceGap)||150;
+function stageTokens(a,st){return C.mergeSlices(a.rec,st.a,st.b,a.info&&a.info.grip,sGap());}
 function splitsHTML(s){const a=anaOf(s);if(!a||!a.stages)return'';a.rec=s.rec;
  return groups(a).map(g=>`<span>${g.k}<b>${(g.t/1000).toFixed(2)}</b></span>`).join('');}
 function finishSolve(at,exact){
  const t=exact!=null?exact:Math.round(at-t0);phase='done';
  const useCube=connected&&evCube();
- const s={t,pen:inspPen,scr:scr.filter(m=>m!=='\n').join(' '),mv:useCube?C.sliceTokens(rec).length:null,d:Date.now()};
+ const s={t,pen:inspPen,scr:scr.filter(m=>m!=='\n').join(' '),mv:useCube?C.mergeSlices(rec,0,rec.length,null,sGap()).length:null,d:Date.now()};
  if(useCube&&rec.length&&startState){s.rec=rec;s.st0=pack(startState);}
  const wasPB=solves.every(x=>C.val(x)>C.val(s));
  solves.unshift(s);saveSolves();lastSolve=s;
@@ -1028,20 +1041,27 @@ function openDetail(s){cur=s;stopPlay();
  $('detail').style.display='block';$('detail').scrollTop=0;r3dv.resize();}
 const GCOL={クロス:'#2563eb',F2L:'#16a34a',OLL:'#f5b301',PLL:'#ff5a1f',FB:'#2563eb',SB:'#16a34a',CMLL:'#f5b301',LSE:'#ff5a1f'};
 const f2=ms=>(ms/1000).toFixed(2);
+const TARGET={FB:[7,9],SB:[13,15],CMLL:[9,11],LSE:[12,15]};
+function movesHTML(tk,st){let h='',prevT=st.a>0?cur.rec[st.a-1][1]:null;
+ tk.forEach((t,j)=>{const gap=prevT==null?0:t.t0-prevT;if(j>0&&gap>=300)h+=`<span class="gap">${f2(gap)}</span>`;
+  h+=`<s class="${rIdx>t.start&&rIdx<=t.end?'cur':''}">${t.m}</s> `;prevT=t.t;});return h;}
 function reconHTML(){const s=cur;
  const stg=ana.stages||[{name:'全体',a:0,b:s.rec.length,t:s.t,moves:s.rec.map(r=>r[0])}];
  const rows=stg.map(st=>{const tk=stageTokens(ana,st),tm=C.stageTimes(s.rec,st);return{st,tk,tm};});
- const totMv=rows.reduce((a,r)=>a+r.tk.length,0),totRec=rows.reduce((a,r)=>a+r.tm.rec,0),totExe=Math.max(1,s.t-totRec);
- // summary + one stacked bar: light = recognition, solid = execution
- let h=`<div class="st" style="padding:10px 12px"><div class="sum"><span>解析: <b>${ana.method==='roux'?'Roux':'CFOP'}</b>${cfg.method==='auto'?'(自動)':''}</span><span>${totMv} 手</span><span>${(totMv/(s.t/1000)).toFixed(2)} TPS</span><span>認識 <b>${f2(totRec)}</b></span><span>実行 <b>${f2(s.t-totRec)}</b></span></div>
+ const all=C.metrics(rows.flatMap(r=>r.tk)),totRec=rows.reduce((a,r)=>a+r.tm.rec,0);
+ let h=`<div class="st" style="padding:10px 12px"><div class="sum"><span>解析: <b>${ana.method==='roux'?'Roux':'CFOP'}</b>${cfg.method==='auto'?'(自動)':''}</span><span>STM <b>${all.stm}</b></span><span>ETM <b>${all.etm}</b></span><span>HTM <b>${all.htm}</b></span><span><b>${(all.stm/(s.t/1000)).toFixed(2)}</b> TPS</span><span>認識 <b>${f2(totRec)}</b></span><span>実行 <b>${f2(s.t-totRec)}</b></span></div>
   <div class="stack">${rows.map(r=>{const c=GCOL[grpKey(r.st.name)]||'var(--acc)',w=x=>(x/s.t*100).toFixed(2)+'%';
-   return`<i style="width:${w(r.tm.rec)};background:${c};opacity:.35"></i><i style="width:${w(Math.max(0,r.st.t-r.tm.rec))};background:${c}" title="${esc(r.st.name)}"></i>`;}).join('')}</div>
-  <div class="legend">${[...new Set(rows.map(r=>grpKey(r.st.name)))].map(k=>`<span><i style="background:${GCOL[k]||'var(--acc)'}"></i>${k}</span>`).join('')}<span><i style="background:var(--mut);opacity:.35"></i>認識</span></div></div>`;
- h+=rows.map(({st,tk,tm})=>{const ms=tk.map(t=>`<s class="${(t.end===rIdx||(t.end===rIdx+1&&/^[MSE]/.test(t.m)&&rIdx>st.a))?'cur':''}">${t.m}</s>`).join(' ');
-  const tps=tm.exe>0?(tk.length/(tm.exe/1000)).toFixed(2):'-';
+   return`<i style="width:${w(r.tm.rec)};background:${c};opacity:.35"></i><i style="width:${w(Math.max(0,r.st.t-r.tm.rec))};background:${c}"></i>`;}).join('')}</div>
+  <div class="legend">${[...new Set(rows.map(r=>grpKey(r.st.name)))].map(k=>`<span><i style="background:${GCOL[k]||'var(--acc)'}"></i>${k}</span>`).join('')}<span><i style="background:var(--mut);opacity:.35"></i>認識</span></div>`;
+ if(ana.method==='roux'&&ana.stages){const g={};rows.forEach(r=>{const k=grpKey(r.st.name);g[k]=g[k]||{t:0,rec:0,stm:0};g[k].t+=r.st.t;g[k].rec+=r.tm.rec;g[k].stm+=r.tk.length;});
+  h+=`<table class="cm" style="margin-top:8px"><thead><tr><th>段階</th><th>タイム</th><th>認識</th><th>STM</th><th>目安</th></tr></thead><tbody>${Object.entries(g).map(([k,v])=>{const tg=TARGET[k],over=tg&&v.stm>tg[1];
+   return`<tr><td><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${GCOL[k]};margin-right:6px"></i>${k}</td><td>${f2(v.t)}</td><td>${f2(v.rec)}</td><td style="${over?'color:var(--bad);font-weight:700':''}">${v.stm}${over?' ▲':''}</td><td>${tg?tg[0]+'–'+tg[1]:'-'}</td></tr>`;}).join('')}</tbody></table>
+   <div class="legend" style="margin-top:4px">▲ は目安(STM)より多い段階 · 手順の中の小さな数字は 0.3 秒以上止まった時間</div>`;}
+ h+='</div>';
+ h+=rows.map(({st,tk,tm})=>{const m=C.metrics(tk),tps=tm.exe>0?(m.stm/(tm.exe/1000)).toFixed(2):'-';
   let tag='';if(ana.info){if(st.name==='CMLL'&&ana.info.cmll)tag=`<em>${esc(ana.info.cmll.name)}</em>`;if(st.name==='LSE EO'&&ana.info.eoBad!=null)tag=`<em>向きずれ ${ana.info.eoBad} 枚</em>`;}
-  return`<div class="st" style="border-left:4px solid ${GCOL[grpKey(st.name)]||'var(--line)'}"><header><b>${st.name}${tag}</b><span>${f2(st.t)} 秒 · ${tk.length} 手</span></header>
-   <div class="meta">認識 ${f2(tm.rec)} · 実行 ${f2(tm.exe)} · ${tps} TPS</div><code>${ms||'(スキップ)'}</code></div>`;}).join('');
+  return`<div class="st" style="border-left:4px solid ${GCOL[grpKey(st.name)]||'var(--line)'}"><header><b>${st.name}${tag}</b><span>${f2(st.t)} 秒 · ${m.stm} 手</span></header>
+   <div class="meta">認識 ${f2(tm.rec)} · 実行 ${f2(tm.exe)} · ${tps} TPS · ETM ${m.etm} · HTM ${m.htm}</div><code>${tk.length?movesHTML(tk,st):'(スキップ)'}</code></div>`;}).join('');
  return h+(ana.stages?'':'<div class="empty">段階の切れ目を判定できなかったので、全体の手順だけ表示しています。</div>');}
 function setIdx(i,animate){const n=Math.max(0,Math.min(i,cur.rec.length));
  if(animate&&n===rIdx+1){const m=cur.rec[rIdx][0],{f,n:q}=C.parseMove(m);const prevT=rIdx?cur.rec[rIdx-1][1]:0;
@@ -1114,10 +1134,10 @@ $('evSheet').addEventListener('click',e=>{if(e.target===$('evSheet')){$('evSheet
 $('evName').textContent=evOf(curEvId).n;
 
 /* ---- settings ---- */
-const SET_DEF={method:'auto',mode:'bt',ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',view:'3d'};
+const SET_DEF={sliceGap:150,method:'auto',mode:'bt',ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',view:'3d'};
 let cfg=Object.assign({},SET_DEF,store.get('sct.cfg',{}));cfgRef=cfg;
 const OPTS={ts:[['小',.75],['標準',1],['大',1.15],['特大',1.3]],ss:[['小',.8],['標準',1],['大',1.25]],zs:[['小',.9],['標準',1],['大',1.12]],
- mode:[['キューブ','bt'],['G5タイマー','g5'],['手動','manual']],method:[['CFOP','cfop'],['Roux','roux'],['自動','auto']],view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
+ mode:[['キューブ','bt'],['G5タイマー','g5'],['手動','manual']],method:[['CFOP','cfop'],['Roux','roux'],['自動','auto']],sliceGap:[['0.1秒',100],['0.15秒',150],['0.25秒',250]],view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
 const ACCS=[['オレンジ','#ff5a1f'],['青','#2563eb'],['緑','#16a34a'],['紫','#9333ea'],['ピンク','#e11d74'],['水色','#0891b2'],['黄土','#d97706']];
 function applyCfg(){const r=document.documentElement;
  r.style.setProperty('--ts',cfg.ts);r.style.setProperty('--ss',cfg.ss);r.style.setProperty('--acc',cfg.acc);
