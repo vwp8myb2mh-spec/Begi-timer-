@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>スマートキューブタイマー</title>
-<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まり、設定で手動計測を選ぶとスクランブルとタイマーだけの大きな画面になる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブをクロス・F2L・OLL・PLL に分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
+<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まり、設定で手動計測を選ぶとスクランブルとタイマーだけの大きな画面になる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブを CFOP(クロス・F2L・OLL・PLL)か Roux(FB・SB・CMLL・LSE)に自動で分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--card:light-dark(#ffffff,#161b23);--ink:light-dark(#0d1117,#e8edf3);--mut:light-dark(#5d6773,#8b96a3);--line:light-dark(#dde2e8,#262e3a);--acc:#ff5a1f;--ok:#17b26a;--warn:#f5b301;--bad:#f04438}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -276,6 +276,7 @@ body.manual #phase{font-size:16px}
     <div class="row"><span>計測方法</span><div class="seg" data-k="mode"></div></div>
     <label class="row"><span>15秒インスペクション</span><input type="checkbox" class="tg" id="optInsp"></label>
     <div class="row"><span>キューブの表示</span><div class="seg" data-k="view"></div></div>
+    <div class="row"><span>ソルブの解析方法</span><div class="seg" data-k="method"></div></div>
   </div>
   <h3>文字サイズ</h3>
   <div class="grp">
@@ -299,6 +300,7 @@ body.manual #phase{font-size:16px}
     <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
   </ol>
   <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
+  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブは M を R と L' の同時回転として送ってくるので、続けて回された R と L' を M にまとめ、M のあとの面の名前も実際に回した面に直して表示します。</p>
   <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
 </details></div>
   <h3>接続ログ(うまくつながらないときに確認用)</h3>
@@ -482,7 +484,65 @@ function analyze(start,rec){
  stages.push(seg('OLL',f2lAt,ollAt),seg('PLL',ollAt,n));
  return{face,states,stages};}
 
-G.Core={ST,VIEW,analyze,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
+/* ---------- Roux reconstruction ---------- */
+// 24 whole-cube rotations as sticker permutations, so blocks are found on any side
+const ROTS=(()=>{const mats=[],P=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+ for(const p of P)for(let sg=0;sg<8;sg++){const m=[[0,0,0],[0,0,0],[0,0,0]];for(let r=0;r<3;r++)m[r][p[r]]=(sg>>r&1)?-1:1;
+  const det=m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  if(det===1)mats.push(m);}
+ const mv=(m,v)=>m.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+ return mats.map(m=>{const src=new Array(54);ST.forEach((t,i)=>{src[IDX[key(mv(m,t.p),mv(m,t.n))]]=i;});return src;});})();
+const PC=name=>{const fs=name.split('').map(c=>FACES.indexOf(c));
+ const arr=(fs.length===3?CF:EF).find(a=>{const f=a.map(fc);return fs.every(x=>f.includes(x));});const o={};arr.forEach(i=>o[FACES[fc(i)]]=i);return o;};
+const RP={};['DL','FL','BL','DR','FR','BR','UF','UB','DF','DB','UL','UR','DLF','DLB','DRF','DRB','ULF','ULB','URF','URB'].forEach(n=>RP[n]=PC(n));
+const UD4=[0,1,2,3].map(t=>t?(s=>applyQ(s,'U',t)):(s=>s));
+/* level reached in one orientation: 0 none, 1 FB, 2 SB, 3 CMLL, 4 EO, 5 UL/UR, 6 solved */
+function rouxLevel(s){const P=RP,lc=s[40],rc=s[13];
+ const d=s[P.DL.D],f=s[P.FL.F],b=s[P.BL.B];
+ if(!(s[P.DL.L]===lc&&s[P.FL.L]===lc&&s[P.BL.L]===lc&&s[P.DLF.L]===lc&&s[P.DLB.L]===lc&&s[P.DLF.D]===d&&s[P.DLB.D]===d&&s[P.DLF.F]===f&&s[P.DLB.B]===b))return 0;
+ if(!(s[P.DR.R]===rc&&s[P.FR.R]===rc&&s[P.BR.R]===rc&&s[P.DRF.R]===rc&&s[P.DRB.R]===rc&&s[P.DR.D]===d&&s[P.DRF.D]===d&&s[P.DRB.D]===d&&s[P.FR.F]===f&&s[P.DRF.F]===f&&s[P.BR.B]===b&&s[P.DRB.B]===b))return 1;
+ let u=-1;
+ for(const T of UD4){const q=T(s);const uu=q[P.ULF.U];
+  if(q[P.ULB.U]===uu&&q[P.URF.U]===uu&&q[P.URB.U]===uu&&q[P.ULF.L]===lc&&q[P.ULB.L]===lc&&q[P.URF.R]===rc&&q[P.URB.R]===rc&&q[P.ULF.F]===f&&q[P.URF.F]===f&&q[P.ULB.B]===b&&q[P.URB.B]===b){u=uu;break;}}
+ if(u<0)return 2;
+ const ud=c=>c===u||c===d,even=ud(s[4]);
+ const mOK=['UF','UB','DF','DB'].every(n=>{const e=P[n],onUD=ud(s[e.U!=null?e.U:e.D]);return onUD===even;});
+ const sOK=['UL','UR'].every(n=>ud(s[P[n].U]));
+ if(!(mOK&&sOK))return 3;
+ let ulur=false;for(const T of UD4){const q=T(s);if(q[P.UL.U]===u&&q[P.UL.L]===lc&&q[P.UR.U]===u&&q[P.UR.R]===rc){ulur=true;break;}}
+ if(!ulur)return 4;
+ return isSolved(s)?6:5;}
+function rouxBest(s){let best=0;for(const r of ROTS){const v=rouxLevel(r.map(i=>s[i]));if(v>best){best=v;if(best===6)break;}}return best;}
+function analyzeRoux(start,rec){
+ const n=rec.length,states=[start.slice()];let st=start.slice();
+ for(const[m]of rec){st=applyMoves(st,[m]);states.push(st);}
+ const tAt=k=>k<=0?0:rec[k-1][1];
+ const first=Array(7).fill(-1);
+ for(let k=0;k<=n;k++){const lv=rouxBest(states[k]);for(let L=1;L<=lv;L++)if(first[L]<0)first[L]=k;if(first[6]>=0)break;}
+ if(first[1]<0||first[2]<0||first[3]<0)return{states,stages:null};
+ for(let L=4;L<=6;L++)if(first[L]<0||first[L]<first[L-1])first[L]=Math.max(first[L-1],first[L]<0?n:first[L]);
+ const seg=(name,a,b)=>({name,a,b,t:tAt(b)-tAt(a),moves:rec.slice(a,b).map(r=>r[0])});
+ return{states,stages:[seg('FB',0,first[1]),seg('SB',first[1],first[2]),seg('CMLL',first[2],first[3]),
+  seg('LSE EO',first[3],first[4]),seg('LSE UL/UR',first[4],first[5]),seg('LSE 4c',first[5],n)]};}
+/* Rebuild what the solver physically did: smart cubes report an M slice as R and L' together, and after
+   that every face name is shifted (physical U is reported as B, ...). Merge the pairs into M and translate back. */
+function sliceTokens(rec,gap=180){const out=[];let pm={U:'U',R:'R',F:'F',D:'D',L:'L',B:'B'};
+ const pair={"R|L'":"M","L'|R":"M","R'|L":"M'","L|R'":"M'","R2|L2":"M2","L2|R2":"M2"};
+ const turnM=q=>{for(let k=0;k<q;k++){const o={...pm};pm.U=o.B;pm.F=o.U;pm.D=o.F;pm.B=o.D;}};
+ for(let i=0;i<rec.length;i++){const x=rec[i],y=rec[i+1],pm2=y&&pair[x[0]+'|'+y[0]];
+  if(pm2&&Math.abs(y[1]-x[1])<=gap){out.push({m:pm2,end:i+2});turnM(pm2==="M"?1:pm2==="M'"?3:2);i++;continue;}
+  const f=x[0][0],suf=x[0].slice(1),phys=Object.keys(pm).find(k=>pm[k]===f)||f;out.push({m:phys+suf,end:i+1});}
+ return out;}
+function mergeSlices(rec,a,b){const t=sliceTokens(rec).filter(t=>t.end>a&&t.end<=b),o=[];
+ for(const x of t){const p=o[o.length-1];if(p&&p.m===x.m&&(x.m==='M'||x.m==="M'")){p.m='M2';p.end=x.end;}else o.push({...x});}return o;}
+/* choose method: in CFOP both side blocks only exist once all of F2L is done; in Roux they come much earlier */
+function analyzeAuto(start,rec){const c=analyze(start,rec),r=analyzeRoux(start,rec);
+ if(!r.stages)return Object.assign(c,{method:'cfop'});if(!c.stages)return Object.assign(r,{method:'roux'});
+ const f2l=c.stages.filter(x=>x.name.startsWith('F2L')).reduce((m,x)=>Math.max(m,x.b),0),f2b=r.stages[1].b;
+ const mCount=sliceTokens(rec).filter(t=>t.m[0]==='M').length;// Roux LSE is full of M moves, CFOP hardly uses them
+ return(f2b<f2l||mCount>=4)?Object.assign(r,{method:'roux'}):Object.assign(c,{method:'cfop'});}
+
+G.Core={ST,VIEW,analyze,analyzeRoux,analyzeAuto,mergeSlices,sliceTokens,ROTS,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
  FACES,solvedState,applyQ,parseMove,applyMoves,isSolved,sameState,cubieToFacelet,ganFacelets,genScramble,val,avgN,MOVE};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -634,9 +694,15 @@ function startSolve(at){
  inspPen=0;if(phase==='insp'){const e=(at-inspStart)/1000;inspPen=e>17?-1:e>15?2000:0;}
  phase='solving';t0=at;moveCount=0;rec=[];startState=cube.slice();renderPhase();}
 const pack=st=>st.join('');const unpack=s=>s.split('').map(Number);
-function splitsHTML(s){if(!s.rec||!s.st0)return'';const a=C.analyze(unpack(s.st0),s.rec);if(!a.stages)return'';
- const g=k=>a.stages.filter(x=>x.name.startsWith(k));const sum=arr=>arr.reduce((x,y)=>x+y.t,0);
- return[['クロス',sum(g('クロス'))],['F2L',sum(g('F2L'))],['OLL',sum(g('OLL'))],['PLL',sum(g('PLL'))]].map(([k,v])=>`<span>${k}<b>${(v/1000).toFixed(2)}</b></span>`).join('');}
+function anaOf(s){if(!s.rec||!s.st0)return null;const st=unpack(s.st0),m=(typeof cfg!=='undefined'&&cfg.method)||'auto';
+ if(m==='roux')return Object.assign(C.analyzeRoux(st,s.rec),{method:'roux'});
+ if(m==='cfop')return Object.assign(C.analyze(st,s.rec),{method:'cfop'});
+ return C.analyzeAuto(st,s.rec);}
+const grpKey=n=>n.split(' ')[0];
+function groups(a){const o=[];a.stages.forEach(x=>{const k=grpKey(x.name);let g=o.find(y=>y.k===k);if(!g)o.push(g={k,t:0,n:0});g.t+=x.t;g.n+=stageTokens(a,x).length;});return o;}
+function stageTokens(a,st){return a.method==='roux'?C.mergeSlices(a.rec,st.a,st.b):st.moves.map((m,j)=>({m,end:st.a+j+1}));}
+function splitsHTML(s){const a=anaOf(s);if(!a||!a.stages)return'';a.rec=s.rec;
+ return groups(a).map(g=>`<span>${g.k}<b>${(g.t/1000).toFixed(2)}</b></span>`).join('');}
 function finishSolve(at){
  const t=Math.round(at-t0);phase='done';
  const s={t,pen:inspPen,scr:scr.join(' '),mv:connected?rec.length:null,d:Date.now()};
@@ -737,12 +803,15 @@ function renderStatsView(){if(!$('vStats').classList.contains('on'))return;
   ['ベストao5',fmt(bestAvg(5))],['ベストao12',fmt(bestAvg(12))]];
  $('kpi').innerHTML=k.map(([a,b,h])=>`<div class="${h?'hot':''}"><small>${a}</small><b>${b}</b></div>`).join('');
  drawChart();
- const rs=solves.filter(s=>s.rec&&s.st0).slice(0,12).map(s=>C.analyze(unpack(s.st0),s.rec)).filter(a=>a.stages);
- if(!rs.length){$('stageAvg').innerHTML='<div class="empty">スマートキューブで計測すると、クロス・F2L・OLL・PLL の平均タイムがここに出ます。</div>';return;}
- const sums={クロス:0,F2L:0,OLL:0,PLL:0},mv={クロス:0,F2L:0,OLL:0,PLL:0};
- rs.forEach(a=>a.stages.forEach(s=>{const key=s.name.split(' ')[0];sums[key]+=s.t;mv[key]+=s.moves.length;}));
- const mx=Math.max(...Object.values(sums));const col={クロス:'#2563eb',F2L:'#16a34a',OLL:'#f5b301',PLL:'#ff5a1f'};
- $('stageAvg').innerHTML=Object.keys(sums).map(key=>`<div class="bar"><span>${key}<small style="color:var(--mut)"> ${(mv[key]/rs.length).toFixed(0)}手</small></span><div><i style="width:${(sums[key]/mx*100).toFixed(1)}%;background:${col[key]}"></i></div><b>${(sums[key]/rs.length/1000).toFixed(2)}</b></div>`).join('')+`<div class="empty">${rs.length}回分の平均</div>`;}
+ const rs=solves.filter(s=>s.rec&&s.st0).slice(0,12).map(s=>{const a=anaOf(s);if(a)a.rec=s.rec;return a;}).filter(a=>a&&a.stages);
+ if(!rs.length){$('stageAvg').innerHTML='<div class="empty">スマートキューブで計測すると、段階ごと(CFOP: クロス・F2L・OLL・PLL / Roux: FB・SB・CMLL・LSE)の平均タイムがここに出ます。</div>';return;}
+ const col={クロス:'#2563eb',F2L:'#16a34a',OLL:'#f5b301',PLL:'#ff5a1f',FB:'#2563eb',SB:'#16a34a',CMLL:'#f5b301',LSE:'#ff5a1f'};
+ let h='';for(const meth of['cfop','roux']){const list=rs.filter(a=>a.method===meth);if(!list.length)continue;
+  const acc={};list.forEach(a=>groups(a).forEach(g=>{acc[g.k]=acc[g.k]||{t:0,n:0};acc[g.k].t+=g.t;acc[g.k].n+=g.n;}));
+  const mx=Math.max(...Object.values(acc).map(x=>x.t));
+  h+=`<div style="font-weight:600;margin:4px 0">${meth==='cfop'?'CFOP':'Roux'}<small style="color:var(--mut);font-weight:400"> ${list.length}回分の平均</small></div>`+
+   Object.entries(acc).map(([k,v])=>`<div class="bar"><span>${k}<small style="color:var(--mut)"> ${(v.n/list.length).toFixed(0)}手</small></span><div><i style="width:${(v.t/mx*100).toFixed(1)}%;background:${col[k]||'var(--acc)'}"></i></div><b>${(v.t/list.length/1000).toFixed(2)}</b></div>`).join('');}
+ $('stageAvg').innerHTML=h;}
 function drawChart(){const svg=$('chart'),W=svg.clientWidth||320,H=220,P={l:44,r:8,t:10,b:22};
  const list=solves.slice(0,100).reverse(),pts=list.map((s,i)=>[i,C.val(s)]).filter(p=>p[1]!==Infinity);
  if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">2回以上計測するとグラフが出ます</text>`;return;}
@@ -768,15 +837,16 @@ function openDetail(s){cur=s;stopPlay();
  const d=new Date(s.d);$('dMeta').textContent=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`+(s.mv!=null?` · ${s.mv} 手 · ${(s.mv/(s.t/1000)).toFixed(2)} TPS`:'');
  $('dScr').textContent=s.scr;
  ['dOK','dP2','dDNF'].forEach(id=>$(id).classList.remove('sel'));$(s.pen===-1?'dDNF':s.pen===2000?'dP2':'dOK').classList.add('sel');
- ana=s.rec&&s.st0?C.analyze(unpack(s.st0),s.rec):null;
+ ana=anaOf(s);if(ana)ana.rec=s.rec;
  $('replay').style.display=ana?'grid':'none';$('dCopy').style.display=ana?'':'none';
  if(ana){$('rSlider').max=s.rec.length;rIdx=0;setIdx(0);}
  else $('recon').innerHTML='<div class="empty">このソルブは手動計測のため、再現データがありません。</div>';
  $('detail').style.display='block';$('detail').scrollTop=0;r3dv.resize();}
-function reconHTML(){const s=cur;let k=0;
+function reconHTML(){const s=cur;
  const stg=ana.stages||[{name:'全体',a:0,b:s.rec.length,t:s.t,moves:s.rec.map(r=>r[0])}];
- return stg.map(st=>{const ms=st.moves.map((m,j)=>`<s class="${st.a+j+1===rIdx?'cur':''}">${m}</s>`).join(' ');
-  return`<div class="st"><header><b>${st.name}</b><span>${(st.t/1000).toFixed(2)} 秒 · ${st.moves.length} 手</span></header><code>${ms||'(スキップ)'}</code></div>`;}).join('')+
+ const head=`<div class="empty" style="margin:0 2px 6px">解析方法: ${ana.method==='roux'?'Roux':'CFOP'}${cfg.method==='auto'?'(自動判定)':''}</div>`;
+ return head+stg.map(st=>{const tk=stageTokens(ana,st);const ms=tk.map(t=>`<s class="${(t.end===rIdx||(t.end===rIdx+1&&t.m[0]==='M'&&rIdx>st.a))?'cur':''}">${t.m}</s>`).join(' ');
+  return`<div class="st"><header><b>${st.name}</b><span>${(st.t/1000).toFixed(2)} 秒 · ${tk.length} 手</span></header><code>${ms||'(スキップ)'}</code></div>`;}).join('')+
   (ana.stages?'':'<div class="empty">段階の切れ目を判定できなかったので、全体の手順だけ表示しています。</div>');}
 function setIdx(i,animate){const n=Math.max(0,Math.min(i,cur.rec.length));
  if(animate&&n===rIdx+1){const m=cur.rec[rIdx][0],{f,n:q}=C.parseMove(m);const prevT=rIdx?cur.rec[rIdx-1][1]:0;
@@ -796,8 +866,8 @@ $('rPrev').onclick=()=>{stopPlay();setIdx(rIdx-1);};$('rNext').onclick=()=>{stop
 $('dClose').onclick=()=>{stopPlay();$('detail').style.display='none';};
 $('dOK').onclick=()=>{setPenOf(cur,0);openDetail(cur);};$('dP2').onclick=()=>{setPenOf(cur,2000);openDetail(cur);};$('dDNF').onclick=()=>{setPenOf(cur,-1);openDetail(cur);};
 let delArm=0;$('dDel').onclick=e=>{if(Date.now()-delArm<3000){delSolve(cur);stopPlay();$('detail').style.display='none';e.target.textContent='このソルブを削除';}else{delArm=Date.now();e.target.textContent='もう一度押すと削除';setTimeout(()=>e.target.textContent='このソルブを削除',3000);}};
-$('dCopy').onclick=async()=>{const stg=ana.stages||[{name:'全体',moves:cur.rec.map(r=>r[0]),t:cur.t}];
- const txt=`${fmtSolve(cur)}\n${cur.scr}\n\n`+stg.map(st=>`${st.moves.join(' ')}  // ${st.name} (${(st.t/1000).toFixed(2)}s)`).join('\n');
+$('dCopy').onclick=async()=>{const stg=ana.stages||[{name:'全体',a:0,b:cur.rec.length,moves:cur.rec.map(r=>r[0]),t:cur.t}];
+ const txt=`${fmtSolve(cur)}\n${cur.scr}\n\n`+stg.map(st=>`${stageTokens(ana,st).map(t=>t.m).join(' ')}  // ${st.name} (${(st.t/1000).toFixed(2)}s)`).join('\n');
  try{await navigator.clipboard.writeText(txt);toast('コピーしました');}catch(e){toast('コピーできませんでした');}};
 let clearArm=0;$('btnClear').onclick=e=>{if(Date.now()-clearArm<3000){solves=[];lastSolve=null;store.set('sct.solves',solves);renderAll();renderPhase();e.target.textContent='全部消す';}else{clearArm=Date.now();e.target.textContent='もう一度押すと消去';setTimeout(()=>e.target.textContent='全部消す',3000);}};
 $('btnNext').onclick=()=>{if(phase!=='solving')newScramble();};
@@ -806,10 +876,10 @@ $('btnSkip').onclick=()=>{if(phase==='scramble'||phase==='done'){if(phase==='don
 $('optInsp').onchange=e=>{inspOn=e.target.checked;store.set('sct.insp',inspOn);};
 
 /* ---- settings ---- */
-const SET_DEF={mode:'bt',ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',view:'3d'};
+const SET_DEF={method:'auto',mode:'bt',ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',view:'3d'};
 let cfg=Object.assign({},SET_DEF,store.get('sct.cfg',{}));
 const OPTS={ts:[['小',.75],['標準',1],['大',1.15],['特大',1.3]],ss:[['小',.8],['標準',1],['大',1.25]],zs:[['小',.9],['標準',1],['大',1.12]],
- mode:[['Bluetooth','bt'],['手動','manual']],view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
+ mode:[['Bluetooth','bt'],['手動','manual']],method:[['CFOP','cfop'],['Roux','roux'],['自動','auto']],view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
 const ACCS=[['オレンジ','#ff5a1f'],['青','#2563eb'],['緑','#16a34a'],['紫','#9333ea'],['ピンク','#e11d74'],['水色','#0891b2'],['黄土','#d97706']];
 function applyCfg(){const r=document.documentElement;
  r.style.setProperty('--ts',cfg.ts);r.style.setProperty('--ss',cfg.ss);r.style.setProperty('--acc',cfg.acc);
@@ -829,7 +899,7 @@ function applyCfg(){const r=document.documentElement;
  document.querySelectorAll('#settings .seg').forEach(el=>{const k=el.dataset.k;
   el.innerHTML=OPTS[k].map(([l,v])=>`<button data-v="${v}" class="${cfg[k]==v?'on':''}">${l}</button>`).join('');});
  $('accSw').innerHTML=ACCS.map(([l,c])=>`<button aria-label="${l}" data-c="${c}" style="background:${c}" class="${cfg.acc===c?'on':''}"></button>`).join('');
- store.set('sct.cfg',cfg);if($('vStats').classList.contains('on'))drawChart();}
+ store.set('sct.cfg',cfg);if($('vStats').classList.contains('on'))renderStatsView();}
 document.querySelectorAll('#settings .seg').forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  const k=el.dataset.k,v=b.dataset.v;cfg[k]=isNaN(+v)?v:+v;applyCfg();}));
 $('accSw').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.acc=b.dataset.c;applyCfg();}});
