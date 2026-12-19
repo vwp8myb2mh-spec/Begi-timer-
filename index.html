@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>スマートキューブタイマー</title>
-<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まり、設定で手動計測を選ぶとスクランブルとタイマーだけの大きな画面になる。QiYi の Bluetooth アダプターを付けた StackMat G5 タイマーともつなげる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブを CFOP(クロス・F2L・OLL・PLL)か Roux(FB・SB・CMLL・LSE)に自動で分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
+<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まり、設定で手動計測を選ぶとスクランブルとタイマーだけの大きな画面になる。QiYi の Bluetooth アダプターを付けた StackMat G5 タイマーともつなげる。左上で種目(2x2〜7x7、ピラミンクス、メガミンクス、スクエア1、クロックなど)を切り替えると、スクランブルと記録が種目ごとに分かれ、名前とスクランブルの種類を決めて自分の種目も作れる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブを CFOP(クロス・F2L・OLL・PLL)か Roux(FB・SB・CMLL・LSE)に自動で分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--card:light-dark(#ffffff,#161b23);--ink:light-dark(#0d1117,#e8edf3);--mut:light-dark(#5d6773,#8b96a3);--line:light-dark(#dde2e8,#262e3a);--acc:#ff5a1f;--ok:#17b26a;--warn:#f5b301;--bad:#f04438}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -30,17 +30,18 @@ header button{min-height:40px}
 header h1{font-size:clamp(16px,4.4vw,19px);margin:0;flex:1;letter-spacing:.01em}
 #status,#tstatus{font-size:12px;color:var(--mut);width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tstatus{margin-top:-6px}
-body.g5 header h1{display:none}
+.evbtn{border:0;background:none;padding:0 4px 0 0;min-height:40px;margin-right:auto;display:flex;align-items:center;gap:2px;font-weight:700;font-size:clamp(16px,4.6vw,19px);color:var(--ink)}
+.evbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body.g5 #btnConnect{background:var(--card);color:var(--ink);border-color:var(--line);font-weight:400}
-body.g5 header button:not(.icon){flex:1}
-body.g5 #pad{min-height:calc(100vh - 405px)}
+body.g5 header button:not(.icon):not(.evbtn){flex:1 1 auto}
+
 #status b{color:var(--ink)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--ok)}
 </style>
 <div id="frameNote">枠の中で表示されているため、Bluetooth が使えないことがあります。「キューブを接続」で選択画面が出ない場合は、このページの HTML を自分の https ページ(GitHub Pages など)に置いて開いてください。<a id="frameLink" hidden></a></div>
 <header>
-  <h1>キューブタイマー</h1>
+  <button id="btnEv" class="evbtn" aria-label="種目を選ぶ"><span id="evName">3x3x3</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button id="btnTimer" class="pri" style="display:none">G5を接続</button>
   <button id="btnConnect" class="pri">キューブを接続</button>
   <button id="btnSet" aria-label="設定" class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -68,7 +69,7 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 <style>
 #scr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px 8px}
 #scrTop{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin-bottom:0;gap:8px}
-#scrMoves{font:600 calc(clamp(16px,4.9vw,21px)*var(--ss,1))/1.4 ui-monospace,"SF Mono",Menlo,monospace;display:flex;flex-wrap:wrap;gap:2px 10px}
+#scrMoves{font:600 calc(clamp(16px,4.9vw,21px)*var(--ss,1)*var(--es,1))/1.4 ui-monospace,"SF Mono",Menlo,monospace;display:flex;flex-wrap:wrap;gap:2px 10px}
 #scrMoves span{transition:color .15s}
 #scrMoves .done{color:var(--mut);opacity:.45}
 #scrMoves .cur{color:var(--acc);text-decoration:underline;text-underline-offset:5px}
@@ -122,8 +123,8 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 #mStats b{font:600 18px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
 body.manual #btnConnect,body.manual #cubeRow,body.nocube #cubeRow{display:none}
 body.manual #mStats,body.nocube #mStats{display:grid}
-body.manual #scrMoves,body.nocube #scrMoves{font-size:calc(clamp(20px,6.2vw,30px)*var(--ss,1))}
-body.manual #pad,body.nocube #pad{min-height:calc(100vh - 330px);display:flex;flex-direction:column;justify-content:center}
+body.manual #scrMoves,body.nocube #scrMoves{font-size:calc(clamp(20px,6.2vw,30px)*var(--ss,1)*var(--es,1))}
+body.manual #pad,body.nocube #pad{display:flex;flex-direction:column;justify-content:center}
 body.manual #time,body.nocube #time{font-size:calc(clamp(64px,min(25vw,17vh),170px)*var(--ts,1))}
 body.manual #phase,body.nocube #phase{font-size:16px}
 </style>
@@ -194,6 +195,7 @@ body.manual #phase,body.nocube #phase{font-size:16px}
 .empty{color:var(--mut);font-size:14px}
 </style>
 <main id="vStats" class="view">
+  <h2 id="stEv" style="margin-top:4px"></h2>
   <div id="kpi"></div>
   <h2>タイムの推移(直近100回)</h2>
   <div id="chartBox"><svg id="chart"></svg><div id="legend"><span><i style="background:var(--mut)"></i>各ソルブ</span><span><i style="background:var(--acc)"></i>ao5</span></div></div>
@@ -305,6 +307,8 @@ body.manual #phase,body.nocube #phase{font-size:16px}
     <li>G5 タイマー(QiYi の Bluetooth アダプター付き)を使うときは、設定の「計測方法」で「G5タイマー」を選び、「G5を接続」を押します。キューブも一緒につなぐと、スクランブルの確認と手順の再現ができます。</li>
     <li>表示されたスクランブルどおりに回すと、進み具合が色で表示されます。間違えたら赤字の「戻す」手順で戻せます。</li>
     <li>スクランブルが終わると準備完了になり、最初の1手でタイマーが自動スタート、揃った瞬間に止まります。</li>
+    <li>左上の種目名を押すと、種目(2x2〜7x7、片手、目隠し、ピラミンクス、スキューブ、メガミンクス、スクエア1、クロック)を切り替えられます。記録と統計は種目ごとに分かれます。スマートキューブでの自動計測は 3x3 系の種目だけです。</li>
+    <li>種目の一覧の「＋ 種目を追加」で、自分だけの種目(例: Roux 用、CFOP 用)を作れます。名前とスクランブルの種類を決めるだけで、記録と統計が別々に分かれます。「編集」から名前の変更や削除ができます。</li>
     <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
   </ol>
   <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
@@ -317,6 +321,34 @@ body.manual #phase,body.nocube #phase{font-size:16px}
   <h3>データ</h3>
   <div class="grp">
     <div class="row"><span>記録を全部消す</span><button id="btnClear">全部消す</button></div>
+  </div>
+</div></div>
+<style>
+#evSheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:none;align-items:flex-start;justify-content:flex-start;padding:calc(8px + env(safe-area-inset-top)) 10px 10px}
+#evSheet>div{background:var(--bg);border-radius:18px;padding:12px;width:min(420px,100%);max-height:calc(100vh - 30px);overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#evSheet h3{margin:2px 4px 10px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+#evGrid,#myGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#myGrid .tile{position:relative}
+#myGrid .tile>button:first-child{width:100%}
+#myGrid .edit{position:absolute;top:4px;right:4px;min-height:30px;padding:0 8px;font-size:12px;border-radius:8px}
+#myGrid .empty{grid-column:1/-1;font-size:13px}
+#evGrid button,#myGrid .tile>button:first-child{text-align:left;padding:8px 12px;min-height:56px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+#evGrid button b,#myGrid button b{font-size:15px}
+#evGrid button small,#myGrid button small{font-size:12px;color:var(--mut)}
+#evGrid button.on,#myGrid button.on{background:var(--acc);border-color:var(--acc);color:#fff}#evGrid button.on small,#myGrid button.on small{color:#fff}
+#scrMoves .br{flex-basis:100%;height:0}
+</style>
+<div id="evSheet" role="dialog" aria-label="種目"><div>
+  <h3>種目 <button id="evClose" style="min-height:36px;padding:2px 12px;font-size:14px">閉じる</button></h3>
+  <div id="evGrid"></div>
+  <h3 style="margin-top:14px">マイ種目</h3>
+  <div id="myGrid"></div>
+  <button id="evAdd" style="width:100%;margin-top:6px">＋ 種目を追加</button>
+  <div id="evForm" style="display:none;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px">
+    <label style="display:block;font-size:13px;color:var(--mut)">名前<input id="evFName" maxlength="20" placeholder="例: Roux、CFOP、練習用" style="display:block;width:100%;margin-top:4px;font:16px inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label>
+    <label style="display:block;font-size:13px;color:var(--mut);margin-top:10px">スクランブルの種類<select id="evFBase" style="display:block;width:100%;margin-top:4px;font:16px inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></select></label>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button id="evFSave" class="pri" style="flex:1">保存</button><button id="evFCancel">キャンセル</button><button id="evFDel" style="color:var(--bad);display:none">削除</button></div>
+    <div id="evFNote" style="font-size:12px;color:var(--mut);margin-top:8px"></div>
   </div>
 </div></div>
 <div id="toast"></div>
@@ -550,7 +582,44 @@ function analyzeAuto(start,rec){const c=analyze(start,rec),r=analyzeRoux(start,r
  const mCount=sliceTokens(rec).filter(t=>t.m[0]==='M').length;// Roux LSE is full of M moves, CFOP hardly uses them
  return(f2b<f2l||mCount>=4)?Object.assign(r,{method:'roux'}):Object.assign(c,{method:'cfop'});}
 
-G.Core={ST,VIEW,analyze,analyzeRoux,analyzeAuto,mergeSlices,sliceTokens,ROTS,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
+/* ---------- scrambles for every event ---------- */
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+function bigCube(len,depths){const out=[];let la=-1;
+ while(out.length<len){const f=rnd(6),ax=f%3;if(ax===la)continue;la=ax;
+  out.push(pick(depths)(FACES[f])+pick(['',"'",'2']));}return out;}
+const D1=f=>f,DW=f=>f+'w',D3=f=>'3'+f+'w';
+function scr222(){const out=[];let la=-1;while(out.length<10){const f=rnd(3);if(f===la)continue;la=f;out.push('RUF'[f]+pick(['',"'",'2']));}return out;}
+function scrPyra(){const out=[],len=9+rnd(3);let la=-1;while(out.length<len){const f=rnd(4);if(f===la)continue;la=f;out.push('ULRB'[f]+pick(['',"'"]));}
+ for(const t of 'ulrb'){const k=rnd(3);if(k)out.push(t+(k===2?"'":''));}return out;}
+function scrSkewb(){const out=[];let la=-1;while(out.length<9){const f=rnd(4);if(f===la)continue;la=f;out.push('RULB'[f]+pick(['',"'"]));}return out;}
+function scrMinx(){const out=[];for(let l=0;l<7;l++){for(let i=0;i<5;i++)out.push('R'+pick(['++','--']),'D'+pick(['++','--']));out.push(pick(['U',"U'"]));if(l<6)out.push('\n');}return out;}
+function scrClock(){const v=()=>{const n=rnd(12)-5;return n>=0?n+'+':(-n)+'-';};const out=[];
+ for(const p of['UR','DR','DL','UL','U','R','D','L','ALL'])out.push(p+v());out.push('y2');
+ for(const p of['U','R','D','L','ALL'])out.push(p+v());
+ for(const p of['UR','DR','DL','UL'])if(rnd(2))out.push(p);return out;}
+/* Square-1: keep both layers as 12 slots of piece ids; a slash is only legal on piece boundaries */
+function scrSq1(){let top=[0,0,1,2,2,3,4,4,5,6,6,7],bot=[8,9,9,10,11,11,12,13,13,14,15,15];
+ const rot=(a,x)=>a.map((_,i)=>a[((i-x)%12+12)%12]),ok=a=>a[11]!==a[0]&&a[5]!==a[6];
+ const out=[];while(out.length<12){const x=rnd(12)-5,y=rnd(12)-5;if(!x&&!y)continue;
+  const t=rot(top,x),b=rot(bot,y);if(!ok(t)||!ok(b))continue;
+  top=[b[5],b[4],b[3],b[2],b[1],b[0],...t.slice(6)];bot=[t[5],t[4],t[3],t[2],t[1],t[0],...b.slice(6)];
+  out.push(`(${x},${y}) /`);}return out;}
+const EVENTS={
+ '333':{n:'3x3x3',cube:true,gen:()=>genScramble()},
+ '222':{n:'2x2x2',gen:scr222},
+ '444':{n:'4x4x4',gen:()=>bigCube(40,[D1,D1,DW]),fs:.85},
+ '555':{n:'5x5x5',gen:()=>bigCube(60,[D1,DW]),fs:.75},
+ '666':{n:'6x6x6',gen:()=>bigCube(80,[D1,DW,D3]),fs:.66},
+ '777':{n:'7x7x7',gen:()=>bigCube(100,[D1,DW,D3]),fs:.6},
+ '333oh':{n:'3x3 片手',cube:true,gen:()=>genScramble()},
+ '333bf':{n:'3x3 目隠し',cube:true,gen:()=>genScramble()},
+ 'pyram':{n:'ピラミンクス',gen:scrPyra},
+ 'skewb':{n:'スキューブ',gen:scrSkewb},
+ 'minx':{n:'メガミンクス',gen:scrMinx,fs:.72},
+ 'sq1':{n:'スクエア1',gen:scrSq1,fs:.85},
+ 'clock':{n:'クロック',gen:scrClock,fs:.9}};
+
+G.Core={EVENTS,ST,VIEW,analyze,analyzeRoux,analyzeAuto,mergeSlices,sliceTokens,ROTS,MY32_KEY,my32Facelets,expandKey,aesEnc,aesDec,GAN_KEYS,ganCrypt,normMac,bits,bw,qiyiEncode,qiyiDecode,crc16,QIYI_MOVES,giikerParse,
  FACES,solvedState,applyQ,parseMove,applyMoves,isSolved,sameState,cubieToFacelet,ganFacelets,genScramble,val,avgN,MOVE};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -570,7 +639,17 @@ const withTimeout=(p,ms,what)=>Promise.race([p,new Promise((_,rej)=>setTimeout((
 const COLORS=['#f7f8fa','#ee2b2b','#12b04f','#ffd51a','#ff8b14','#1f6cf0'];
 /* ---- storage ---- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
-let solves=store.get('sct.solves',[]);
+const EV=C.EVENTS;
+/* user-made events ("マイ種目"): a name plus one of the built-in scramble types */
+let cfgRef=null;const customs=()=>((cfgRef||store.get('sct.cfg',{})).custom)||[];
+function evOf(id){if(EV[id])return EV[id];const c=customs().find(x=>x.id===id);if(!c)return null;const b=EV[c.base]||EV['333'];
+ return{n:c.n,cube:b.cube,gen:b.gen,fs:b.fs,base:c.base,custom:true};}
+let curEvId=(store.get('sct.cfg',{}).ev)||'333';if(!evOf(curEvId))curEvId='333';
+const evKey=e=>e==='333'?'sct.solves':'sct.solves.'+e;
+let solves=store.get(evKey(curEvId),[]);
+const saveSolves=()=>store.set(evKey(curEvId),solves);
+const evCube=()=>!!evOf(curEvId).cube;
+const cubeTiming=()=>connected&&evCube()&&!tConnected;
 let inspOn=store.get('sct.insp',false);$('optInsp').checked=inspOn;
 
 /* ---- frame note ---- */
@@ -584,7 +663,8 @@ let cube=C.solvedState(),scr=[],target=null,steps=[],pos=0,errs=[],halfDir=0;
 let phase='scramble';// scramble | ready | insp | solving | done
 let t0=0,inspStart=0,inspPen=0,moveCount=0,lastSolve=null,connected=false,tConnected=false;
 
-function newScramble(){scr=C.genScramble();target=C.applyMoves(C.solvedState(),scr);
+function newScramble(){if(!evCube()){scr=evOf(curEvId).gen();target=null;steps=[];pos=0;errs=[];halfDir=0;phase='scramble';renderScr();renderPhase();return;}
+ scr=evOf(curEvId).gen();target=C.applyMoves(C.solvedState(),scr);
  steps=[];scr.forEach((m,i)=>{const{f,n}=C.parseMove(m);if(n===2){steps.push({f,d:0,i,half:0},{f,d:0,i,half:1});}else steps.push({f,d:n===1?1:-1,i});});
  pos=0;errs=[];halfDir=0;phase='scramble';renderScr();renderPhase();}
 const inv=m=>m.f+(m.d===1?"'":"");
@@ -601,7 +681,14 @@ function trackScramble(f,d){
  const p=steps[pos-1];
  if(p&&p.f===f&&((p.d!==0&&p.d===-d)||(p.d===0&&p.half===0&&halfDir===-d))){pos--;return;}
  errs.push({f,d});}
-function renderScr(){
+function fitPad(){const pad=$('pad'),big=document.body.classList.contains('manual')||document.body.classList.contains('nocube');
+ if(!big||!$('vTimer').classList.contains('on')){pad.style.minHeight='';return;}
+ pad.style.minHeight='';const w=document.querySelector('.wrap'),used=w.offsetTop+w.offsetHeight-pad.offsetHeight;pad.style.minHeight=Math.max(170,window.innerHeight-used-4)+'px';}
+addEventListener('resize',()=>fitPad());
+function renderScr(){requestAnimationFrame(fitPad);
+ $('scrMoves').style.setProperty('--es',evOf(curEvId).fs||1);
+ if(!evCube()||!connected){$('scrMoves').innerHTML=scr.map(m=>m==='\n'?'<i class="br"></i>':`<span class="${phase==='scramble'||phase==='done'||phase==='ready'&&!connected?'':'done'}">${esc(m)}</span>`).join('');
+  $('fix').style.display='none';$('scrLabel').textContent='スクランブル';return;}
  const curI=steps[pos]?steps[pos].i:scr.length,halfMid=steps[pos]&&steps[pos].half===1;
  $('scrMoves').innerHTML=scr.map((m,i)=>{let c=i<curI?'done':i===curI?(halfMid?'half':'cur'):'';
   if(phase!=='scramble')c='done';return`<span class="${c}">${m}</span>`;}).join('');
@@ -689,9 +776,9 @@ function renderPhase(){const ph=$('phase'),tm=$('time');
   $('penBtns').style.visibility=lastSolve&&(phase==='scramble'||phase==='done'||phase==='ready')?'visible':'hidden';
   if(lastSolve){['bOK','bP2','bDNF'].forEach(id=>$(id).classList.remove('sel'));$(lastSolve.pen===-1?'bDNF':lastSolve.pen===2000?'bP2':'bOK').classList.add('sel');}
   renderScr();return;}
- const msg={scramble:connected?'スクランブルどおりに回してください':'長押しで準備 → 離してスタート',
-  ready:'準備完了 — 最初の1手でスタート',insp:connected?'インスペクション中 — 回すとスタート':'インスペクション中 — 長押し → 離してスタート',
-  solving:connected?'計測中 — 揃うと自動で止まります':'計測中 — タップで停止',done:'完成!'}[phase];
+ const ct=cubeTiming();const msg={scramble:ct?'スクランブルどおりに回してください':'長押しで準備 → 離してスタート',
+  ready:'準備完了 — 最初の1手でスタート',insp:ct?'インスペクション中 — 回すとスタート':'インスペクション中 — 長押し → 離してスタート',
+  solving:ct?'計測中 — 揃うと自動で止まります':'計測中 — タップで停止',done:'完成!'}[phase];
  ph.textContent=msg;
  if(phase==='ready'){tm.className='go';}
  if(phase==='scramble'&&!lastSolve){tm.className='';}
@@ -707,7 +794,7 @@ function startSolve(at){
  inspPen=0;if(phase==='insp'){const e=(at-inspStart)/1000;inspPen=e>17?-1:e>15?2000:0;}
  phase='solving';t0=at;moveCount=0;rec=[];startState=cube.slice();renderPhase();}
 const pack=st=>st.join('');const unpack=s=>s.split('').map(Number);
-function anaOf(s){if(!s.rec||!s.st0)return null;const st=unpack(s.st0),m=(typeof cfg!=='undefined'&&cfg.method)||'auto';
+function anaOf(s){if(!s.rec||!s.st0)return null;const st=unpack(s.st0),m=(cfgRef&&cfgRef.method)||'auto';
  if(m==='roux')return Object.assign(C.analyzeRoux(st,s.rec),{method:'roux'});
  if(m==='cfop')return Object.assign(C.analyze(st,s.rec),{method:'cfop'});
  return C.analyzeAuto(st,s.rec);}
@@ -718,10 +805,11 @@ function splitsHTML(s){const a=anaOf(s);if(!a||!a.stages)return'';a.rec=s.rec;
  return groups(a).map(g=>`<span>${g.k}<b>${(g.t/1000).toFixed(2)}</b></span>`).join('');}
 function finishSolve(at,exact){
  const t=exact!=null?exact:Math.round(at-t0);phase='done';
- const s={t,pen:inspPen,scr:scr.join(' '),mv:connected?rec.length:null,d:Date.now()};
- if(connected&&rec.length&&startState){s.rec=rec;s.st0=pack(startState);}
+ const useCube=connected&&evCube();
+ const s={t,pen:inspPen,scr:scr.filter(m=>m!=='\n').join(' '),mv:useCube?rec.length:null,d:Date.now()};
+ if(useCube&&rec.length&&startState){s.rec=rec;s.st0=pack(startState);}
  const wasPB=solves.every(x=>C.val(x)>C.val(s));
- solves.unshift(s);store.set('sct.solves',solves);lastSolve=s;
+ solves.unshift(s);saveSolves();lastSolve=s;
  $('time').className='';$('time').textContent=fmtSolve(s);
  $('sub').textContent=(wasPB&&solves.length>1&&s.pen!==-1?'自己ベスト更新! ':'')+(s.mv!=null?`${s.mv} 手 · ${(s.mv/(t/1000)).toFixed(2)} TPS`:'');
  $('splits').innerHTML=splitsHTML(s);
@@ -731,13 +819,13 @@ function finishSolve(at,exact){
 /* ---- incoming cube moves ---- */
 function onCubeMove(m){
  const at=performance.now();const{f,n}=C.parseMove(m);
- const g5=tConnected;
+ const g5=tConnected||!evCube();
  if(!g5&&(phase==='ready'||phase==='insp'))startSolve(at);
- if(phase==='solving')rec.push([m,Math.round(at-t0)]);
+ if(phase==='solving'&&evCube())rec.push([m,Math.round(at-t0)]);
  const qs=n===2?[1,1]:[n===1?1:-1];
  for(const d of qs){
   cube=C.applyQ(cube,f,d===1?1:3);try{v3d.turn(f,d);}catch(e){}
-  if(phase==='scramble'||phase==='done'){
+  if(evCube()&&(phase==='scramble'||phase==='done')){
    if(phase==='done')newScramble();
    trackScramble(f,d);
    if(C.sameState(cube,target)){if(g5){if(!inspOn){phase='ready';renderPhase();}}else scrambledReady();}
@@ -746,12 +834,12 @@ function onCubeMove(m){
  }
  renderNet();renderScr();}
 function setCubeState(st){cube=st;pos=0;errs=[];renderNet();v3d.setState(cube);
- if(phase==='scramble'&&C.sameState(cube,target))scrambledReady();renderScr();}
+ if(evCube()&&phase==='scramble'&&target&&C.sameState(cube,target))scrambledReady();renderScr();}
 
 /* ---- manual timer (pad / space) ---- */
 let holdT=null,holdReady=false,holding=false;
 function padDown(){if(tConnected){if(inspOn&&(phase==='scramble'||phase==='ready'||phase==='done')){if(phase==='done')newScramble();phase='insp';inspStart=performance.now();renderPhase();}return;}
- if(connected&&phase!=='solving')return;
+ if(cubeTiming()&&phase!=='solving')return;
  if(phase==='solving'){finishSolve(performance.now());return;}
  holding=true;holdReady=false;$('time').className='hold';
  holdT=setTimeout(()=>{holdReady=true;$('time').className='go';$('time').textContent='0.00';},300);}
@@ -785,16 +873,16 @@ function renderList(){const ok=solves.map(C.val).filter(v=>v!==Infinity),best=ok
  const f=matcher($('q').value);$('qClear').style.display=$('q').value?'block':'none';
  const idx=[];solves.forEach((s,i)=>{if(!f||f(s))idx.push(i);});
  const hv=idx.map(i=>C.val(solves[i])).filter(v=>v!==Infinity);
- $('qInfo').textContent=!solves.length?'':f?`${idx.length}件見つかりました`+(hv.length?` · 平均 ${fmt(hv.reduce((a,b)=>a+b,0)/hv.length)} · ベスト ${fmt(Math.min(...hv))}`:'')
-  :`全${solves.length}件 · 新しい順 · タップで詳細`;
+ $('qInfo').textContent=!solves.length?evOf(curEvId).n+' の記録はまだありません':f?`${idx.length}件見つかりました`+(hv.length?` · 平均 ${fmt(hv.reduce((a,b)=>a+b,0)/hv.length)} · ベスト ${fmt(Math.min(...hv))}`:'')
+  :`${evOf(curEvId).n} · 全${solves.length}件 · 新しい順 · タップで詳細`;
  $('grid').innerHTML=!solves.length?'<div class="empty">まだ記録がありません</div>':!idx.length?'<div class="empty">当てはまる記録はありません</div>':
   idx.map(i=>{const s=solves[i];return`<button data-i="${i}" class="${C.val(s)===best?'pb':''}${s.pen===-1?' dnf':''}">${fmtSolve(s)}</button>`;}).join('');}
 $('grid').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)openDetail(solves[+b.dataset.i]);});
 $('q').addEventListener('input',renderList);
 $('qClear').onclick=e=>{e.preventDefault();$('q').value='';renderList();};
 function renderAll(){renderStats();renderList();renderStatsView();}
-function setPenOf(s,p){if(!s)return;s.pen=p;store.set('sct.solves',solves);if(s===lastSolve)$('time').textContent=fmtSolve(s);renderAll();renderPhase();}
-function delSolve(s){solves=solves.filter(x=>x!==s);store.set('sct.solves',solves);if(s===lastSolve){lastSolve=null;$('time').textContent='0.00';$('sub').textContent='';$('splits').innerHTML='';}renderAll();renderPhase();}
+function setPenOf(s,p){if(!s)return;s.pen=p;saveSolves();if(s===lastSolve)$('time').textContent=fmtSolve(s);renderAll();renderPhase();}
+function delSolve(s){solves=solves.filter(x=>x!==s);saveSolves();if(s===lastSolve){lastSolve=null;$('time').textContent='0.00';$('sub').textContent='';$('splits').innerHTML='';}renderAll();renderPhase();}
 $('bOK').onclick=()=>setPenOf(lastSolve,0);$('bP2').onclick=()=>setPenOf(lastSolve,2000);$('bDNF').onclick=()=>setPenOf(lastSolve,-1);
 $('bDel').onclick=()=>delSolve(lastSolve);
 
@@ -816,6 +904,7 @@ function renderStatsView(){if(!$('vStats').classList.contains('on'))return;
  const k=[['連続日数',streak()+'日',1],['今日',today+'回'],['ベスト',fmt(best)],['回数',solves.length],
   ['ao5',fmt(C.avgN(solves,5))],['ao12',fmt(C.avgN(solves,12))],['ao100',fmt(C.avgN(solves,100))],['平均',fmt(ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null)],
   ['ベストao5',fmt(bestAvg(5))],['ベストao12',fmt(bestAvg(12))]];
+ $('stEv').textContent=evOf(curEvId).n+' の統計';
  $('kpi').innerHTML=k.map(([a,b,h])=>`<div class="${h?'hot':''}"><small>${a}</small><b>${b}</b></div>`).join('');
  drawChart();
  const rs=solves.filter(s=>s.rec&&s.st0).slice(0,12).map(s=>{const a=anaOf(s);if(a)a.rec=s.rec;return a;}).filter(a=>a&&a.stages);
@@ -884,15 +973,58 @@ let delArm=0;$('dDel').onclick=e=>{if(Date.now()-delArm<3000){delSolve(cur);stop
 $('dCopy').onclick=async()=>{const stg=ana.stages||[{name:'全体',a:0,b:cur.rec.length,moves:cur.rec.map(r=>r[0]),t:cur.t}];
  const txt=`${fmtSolve(cur)}\n${cur.scr}\n\n`+stg.map(st=>`${stageTokens(ana,st).map(t=>t.m).join(' ')}  // ${st.name} (${(st.t/1000).toFixed(2)}s)`).join('\n');
  try{await navigator.clipboard.writeText(txt);toast('コピーしました');}catch(e){toast('コピーできませんでした');}};
-let clearArm=0;$('btnClear').onclick=e=>{if(Date.now()-clearArm<3000){solves=[];lastSolve=null;store.set('sct.solves',solves);renderAll();renderPhase();e.target.textContent='全部消す';}else{clearArm=Date.now();e.target.textContent='もう一度押すと消去';setTimeout(()=>e.target.textContent='全部消す',3000);}};
+let clearArm=0;$('btnClear').onclick=e=>{if(Date.now()-clearArm<3000){solves=[];lastSolve=null;saveSolves();renderAll();renderPhase();e.target.textContent='全部消す';}else{clearArm=Date.now();e.target.textContent='もう一度押すと消去';setTimeout(()=>e.target.textContent='全部消す',3000);}};
 $('btnNext').onclick=()=>{if(phase!=='solving')newScramble();};
 $('btnSolved').onclick=()=>{setCubeState(C.solvedState());toast('揃った状態として記録しました');};
 $('btnSkip').onclick=()=>{if(phase==='scramble'||phase==='done'){if(phase==='done')newScramble();scrambledReady();}};
 $('optInsp').onchange=e=>{inspOn=e.target.checked;store.set('sct.insp',inspOn);};
 
+/* ---- events (種目) ---- */
+function bestOf(list){const ok=list.map(C.val).filter(v=>v!==Infinity);return ok.length?Math.min(...ok):null;}
+const EV_ORDER=['333','222','444','555','666','777','333oh','333bf','pyram','skewb','minx','sq1','clock'];
+const tileInfo=id=>{const list=id===curEvId?solves:store.get(evKey(id),[]);return`${list.length}回${list.length?' · ベスト '+fmt(bestOf(list)):''}`;};
+function renderEvSheet(){
+ $('evGrid').innerHTML=EV_ORDER.map(id=>`<button data-ev="${id}" class="${id===curEvId?'on':''}"><b>${EV[id].n}</b><small>${tileInfo(id)}</small></button>`).join('');
+ const cs=customs();
+ $('myGrid').innerHTML=cs.length?cs.map(c=>`<div class="tile"><button data-ev="${c.id}" class="${c.id===curEvId?'on':''}"><b>${esc(c.n)}</b><small>${EV[c.base]?EV[c.base].n:''} · ${tileInfo(c.id)}</small></button><button class="edit" data-edit="${c.id}">編集</button></div>`).join('')
+  :'<div class="empty">まだありません。「＋ 種目を追加」から、名前とスクランブルの種類を決めて作れます(例: Roux 用の 3x3)。</div>';}
+function setEvent(id){if(!evOf(id)||id===curEvId){$('evSheet').style.display='none';return;}
+ if(phase==='solving'){toast('計測中は種目を変えられません');return;}
+ saveSolves();curEvId=id;cfg.ev=id;store.set('sct.cfg',cfg);
+ solves=store.get(evKey(id),[]);lastSolve=null;$('time').textContent='0.00';$('time').className='';$('sub').textContent='';$('splits').innerHTML='';
+ $('evName').textContent=evOf(id).n;$('evSheet').style.display='none';
+ layoutCube();newScramble();renderAll();renderPhase();toast(evOf(id).n+' に切り替えました',1800);}
+let editId=null,delArmEv=0;
+function openEvForm(id){editId=id;const c=id?customs().find(x=>x.id===id):null;
+ $('evFBase').innerHTML=EV_ORDER.map(k=>`<option value="${k}">${EV[k].n}</option>`).join('');
+ $('evFName').value=c?c.n:'';$('evFBase').value=c?c.base:'333';
+ $('evFDel').style.display=c?'':'none';$('evFDel').textContent='削除';
+ $('evFNote').textContent=c?'名前とスクランブルの種類を変えても、記録はそのまま残ります。':'3x3 系(3x3x3・片手・目隠し)を選ぶと、スマートキューブでの自動計測と手順の再現も使えます。';
+ $('evForm').style.display='block';$('evAdd').style.display='none';setTimeout(()=>$('evFName').focus(),50);}
+function closeEvForm(){$('evForm').style.display='none';$('evAdd').style.display='';editId=null;}
+$('evAdd').onclick=()=>openEvForm(null);
+$('evFCancel').onclick=closeEvForm;
+$('evFSave').onclick=()=>{const n=$('evFName').value.trim(),base=$('evFBase').value;if(!n){toast('名前を入れてください');return;}
+ cfg.custom=customs().slice();
+ if(editId){const c=cfg.custom.find(x=>x.id===editId);c.n=n;c.base=base;}
+ else{const id='c'+Date.now().toString(36);cfg.custom.push({id,n,base});editId=id;}
+ store.set('sct.cfg',cfg);const id=editId;closeEvForm();renderEvSheet();
+ if(id===curEvId){$('evName').textContent=n;layoutCube();newScramble();renderAll();renderPhase();}else setEvent(id);};
+$('evFDel').onclick=e=>{if(!editId)return;
+ if(Date.now()-delArmEv>3000){delArmEv=Date.now();e.target.textContent='もう一度押すと削除(記録も消えます)';return;}
+ const id=editId;cfg.custom=customs().filter(x=>x.id!==id);store.set('sct.cfg',cfg);try{localStorage.removeItem(evKey(id));}catch(_){}
+ closeEvForm();if(id===curEvId){curEvId='333';cfg.ev='333';store.set('sct.cfg',cfg);solves=store.get(evKey('333'),[]);lastSolve=null;$('evName').textContent=EV['333'].n;layoutCube();newScramble();renderAll();renderPhase();}
+ renderEvSheet();toast('削除しました');};
+$('btnEv').onclick=()=>{renderEvSheet();$('evSheet').style.display='flex';};
+$('evClose').onclick=()=>{$('evSheet').style.display='none';closeEvForm();};
+$('evSheet').addEventListener('click',e=>{if(e.target===$('evSheet')){$('evSheet').style.display='none';closeEvForm();return;}
+ const ed=e.target.closest('button[data-edit]');if(ed){openEvForm(ed.dataset.edit);return;}
+ const b=e.target.closest('button[data-ev]');if(b)setEvent(b.dataset.ev);});
+$('evName').textContent=evOf(curEvId).n;
+
 /* ---- settings ---- */
 const SET_DEF={method:'auto',mode:'bt',ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',view:'3d'};
-let cfg=Object.assign({},SET_DEF,store.get('sct.cfg',{}));
+let cfg=Object.assign({},SET_DEF,store.get('sct.cfg',{}));cfgRef=cfg;
 const OPTS={ts:[['小',.75],['標準',1],['大',1.15],['特大',1.3]],ss:[['小',.8],['標準',1],['大',1.25]],zs:[['小',.9],['標準',1],['大',1.12]],
  mode:[['キューブ','bt'],['G5タイマー','g5'],['手動','manual']],method:[['CFOP','cfop'],['Roux','roux'],['自動','auto']],view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
 const ACCS=[['オレンジ','#ff5a1f'],['青','#2563eb'],['緑','#16a34a'],['紫','#9333ea'],['ピンク','#e11d74'],['水色','#0891b2'],['黄土','#d97706']];
@@ -935,7 +1067,7 @@ function askMac(msg,def){return new Promise(res=>{$('macMsg').textContent=msg;$(
 const QT={svc:'0000fd50-0000-1000-8000-00805f9b34fb',w:'00000001-0000-1001-8001-00805f9b07d0',r:'00000002-0000-1001-8001-00805f9b07d0'};
 const qtKey=C.expandKey(new Array(16).fill(0x77));
 let tdev=null,twc=null,tGot=false,qWait=0,qLen=0,qBuf=[];
-function layoutCube(){document.body.classList.toggle('nocube',cfg.mode==='g5'&&!connected);if(window.v3d)v3d.resize();}
+function layoutCube(){document.body.classList.toggle('nocube',(cfg.mode==='g5'&&!connected)||!evCube());if(window.v3d)v3d.resize();}
 function setTStatus(t,on){$('tstatusText').innerHTML=t;$('tdot').className='dot'+(on?' on':'');}
 async function qtSend(sendSN,ackSN,cmd,data){
  const m=[sendSN>>>24&255,sendSN>>16&255,sendSN>>8&255,sendSN&255,ackSN>>>24&255,ackSN>>16&255,ackSN>>8&255,ackSN&255,cmd>>8&255,cmd&255,data.length>>8&255,data.length&255,...data];
