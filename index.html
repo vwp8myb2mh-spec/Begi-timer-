@@ -3,7 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>スマートキューブタイマー</title>
+<title>Begi-cube-timer</title>
+<meta name="description" content="スマートキューブ(GAN・MoYu・QiYi・Giiker・GoCube)や StackMat G5 とつながる、ブラウザで使えるキューブタイマー。自動計測、3D リプレイ、CFOP/Roux の段階分析、種目別の記録。">
+<meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Begi Timer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Begi-cube-timer">
+<meta property="og:description" content="スマートキューブ対応のキューブタイマー。自動計測・3Dリプレイ・CFOP/Roux 解析・種目別の記録。">
+<meta property="og:url" content="https://vwp8myb2mh-spec.github.io/Begi-cube-timer/">
+<meta property="og:image" content="https://vwp8myb2mh-spec.github.io/Begi-cube-timer/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まり、設定で手動計測を選ぶとスクランブルとタイマーだけの大きな画面になる。QiYi の Bluetooth アダプターを付けた StackMat G5 タイマーともつなげる。左上で種目(2x2〜7x7、ピラミンクス、メガミンクス、スクエア1、クロックなど)を切り替えると、スクランブルと記録が種目ごとに分かれ、名前とスクランブルの種類を決めて自分の種目も作れる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブを CFOP(クロス・F2L・OLL・PLL)か Roux(FB・SB・CMLL・LSE)に自動で分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--card:light-dark(#ffffff,#161b23);--ink:light-dark(#0d1117,#e8edf3);--mut:light-dark(#5d6773,#8b96a3);--line:light-dark(#dde2e8,#262e3a);--acc:#ff5a1f;--ok:#17b26a;--warn:#f5b301;--bad:#f04438}
@@ -312,9 +325,15 @@ body.manual #phase,body.nocube #phase{font-size:16px}
     <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
   </ol>
   <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
-  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブは M を R と L' の同時回転として送ってくるので、続けて回された R と L' を M にまとめ、M のあとの面の名前も実際に回した面に直して表示します。</p>
+  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブはスライス(M・S・E)を向かい合う2面の同時回転として送ってくるので(M = R と L'、S = F' と B、E = U と D')、これをスライスにまとめ、そのあとの面の名前も実際に回した面に直して表示します。手数はスライス1回を1手として数えます。r などのワイドムーブは、キューブからは反対側の1面の回転(r なら L)として届くため、区別できません。</p>
   <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
 </details></div>
+  <h3>このアプリについて</h3>
+  <div class="grp" style="padding:10px 14px;font-size:14px;color:var(--mut)">
+    <p style="margin:0 0 6px"><b style="color:var(--ink)">Begi-cube-timer</b> — スマートキューブ対応のキューブタイマー</p>
+    <p style="margin:0 0 6px">スマートキューブと G5 タイマー(QiYi アダプター)の通信仕様は、<a href="https://github.com/cs0x7f/cstimer" style="color:var(--acc)">csTimer</a>(cs0x7f)のソースコードを参考にしています。</p>
+    <p style="margin:0">ライセンス: GPL-3.0 / 記録と設定はこの端末のブラウザにだけ保存され、どこにも送信されません。</p>
+  </div>
   <h3>接続ログ(うまくつながらないときに確認用)</h3>
   <div class="grp" style="padding:10px 14px"><pre id="logBox" style="margin:0;max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere">(まだ記録はありません)</pre>
   <div style="display:flex;justify-content:flex-end;margin-top:8px"><button id="logCopy">ログをコピー</button></div></div>
@@ -566,15 +585,24 @@ function analyzeRoux(start,rec){
   seg('LSE EO',first[3],first[4]),seg('LSE UL/UR',first[4],first[5]),seg('LSE 4c',first[5],n)]};}
 /* Rebuild what the solver physically did: smart cubes report an M slice as R and L' together, and after
    that every face name is shifted (physical U is reported as B, ...). Merge the pairs into M and translate back. */
-function sliceTokens(rec,gap=180){const out=[];let pm={U:'U',R:'R',F:'F',D:'D',L:'L',B:'B'};
- const pair={"R|L'":"M","L'|R":"M","R'|L":"M'","L|R'":"M'","R2|L2":"M2","L2|R2":"M2"};
- const turnM=q=>{for(let k=0;k<q;k++){const o={...pm};pm.U=o.B;pm.F=o.U;pm.D=o.F;pm.B=o.D;}};
- for(let i=0;i<rec.length;i++){const x=rec[i],y=rec[i+1],pm2=y&&pair[x[0]+'|'+y[0]];
-  if(pm2&&Math.abs(y[1]-x[1])<=gap){out.push({m:pm2,end:i+2});turnM(pm2==="M"?1:pm2==="M'"?3:2);i++;continue;}
+function sliceTokens(rec,gap=150){const out=[];let pm={U:'U',R:'R',F:'F',D:'D',L:'L',B:'B'};
+ // physical slice = two opposite faces reported together: M = R + L', S = F' + B, E = U + D'
+ const SL=[{n:'M',a:'R',b:'L',sa:'',sb:"'"},{n:'S',a:'F',b:'B',sa:"'",sb:''},{n:'E',a:'U',b:'D',sa:'',sb:"'"}];
+ const inv=x=>x===''?"'":x==="'"?'':'2';
+ // after a slice the centres (the cube's own frame) have moved: remap which reported face is which physical face
+ const turn={M:()=>{const o={...pm};pm.U=o.B;pm.F=o.U;pm.D=o.F;pm.B=o.D;},
+  S:()=>{const o={...pm};pm.R=o.U;pm.D=o.R;pm.L=o.D;pm.U=o.L;},
+  E:()=>{const o={...pm};pm.R=o.F;pm.B=o.R;pm.L=o.B;pm.F=o.L;}};
+ const match=(x,y)=>{for(const sl of SL)for(const[suf,q]of[['',1],["'",3],['2',2]]){
+   const sa=suf===''?sl.sa:suf==="'"?inv(sl.sa):'2',sb=suf===''?sl.sb:suf==="'"?inv(sl.sb):'2';
+   const A=pm[sl.a]+sa,B=pm[sl.b]+sb;if((x===A&&y===B)||(x===B&&y===A))return{m:sl.n+suf,sl:sl.n,q};}return null;};
+ for(let i=0;i<rec.length;i++){const x=rec[i],y=rec[i+1];
+  const hit=y&&Math.abs(y[1]-x[1])<=gap?match(x[0],y[0]):null;
+  if(hit){out.push({m:hit.m,end:i+2});for(let k=0;k<hit.q;k++)turn[hit.sl]();i++;continue;}
   const f=x[0][0],suf=x[0].slice(1),phys=Object.keys(pm).find(k=>pm[k]===f)||f;out.push({m:phys+suf,end:i+1});}
  return out;}
 function mergeSlices(rec,a,b){const t=sliceTokens(rec).filter(t=>t.end>a&&t.end<=b),o=[];
- for(const x of t){const p=o[o.length-1];if(p&&p.m===x.m&&(x.m==='M'||x.m==="M'")){p.m='M2';p.end=x.end;}else o.push({...x});}return o;}
+ for(const x of t){const p=o[o.length-1];if(p&&p.m===x.m&&/^[MSE]'?$/.test(x.m)){p.m=x.m[0]+'2';p.end=x.end;}else o.push({...x});}return o;}
 /* choose method: in CFOP both side blocks only exist once all of F2L is done; in Roux they come much earlier */
 function analyzeAuto(start,rec){const c=analyze(start,rec),r=analyzeRoux(start,rec);
  if(!r.stages)return Object.assign(c,{method:'cfop'});if(!c.stages)return Object.assign(r,{method:'roux'});
@@ -800,13 +828,13 @@ function anaOf(s){if(!s.rec||!s.st0)return null;const st=unpack(s.st0),m=(cfgRef
  return C.analyzeAuto(st,s.rec);}
 const grpKey=n=>n.split(' ')[0];
 function groups(a){const o=[];a.stages.forEach(x=>{const k=grpKey(x.name);let g=o.find(y=>y.k===k);if(!g)o.push(g={k,t:0,n:0});g.t+=x.t;g.n+=stageTokens(a,x).length;});return o;}
-function stageTokens(a,st){return a.method==='roux'?C.mergeSlices(a.rec,st.a,st.b):st.moves.map((m,j)=>({m,end:st.a+j+1}));}
+function stageTokens(a,st){return C.mergeSlices(a.rec,st.a,st.b);}
 function splitsHTML(s){const a=anaOf(s);if(!a||!a.stages)return'';a.rec=s.rec;
  return groups(a).map(g=>`<span>${g.k}<b>${(g.t/1000).toFixed(2)}</b></span>`).join('');}
 function finishSolve(at,exact){
  const t=exact!=null?exact:Math.round(at-t0);phase='done';
  const useCube=connected&&evCube();
- const s={t,pen:inspPen,scr:scr.filter(m=>m!=='\n').join(' '),mv:useCube?rec.length:null,d:Date.now()};
+ const s={t,pen:inspPen,scr:scr.filter(m=>m!=='\n').join(' '),mv:useCube?C.sliceTokens(rec).length:null,d:Date.now()};
  if(useCube&&rec.length&&startState){s.rec=rec;s.st0=pack(startState);}
  const wasPB=solves.every(x=>C.val(x)>C.val(s));
  solves.unshift(s);saveSolves();lastSolve=s;
@@ -949,7 +977,7 @@ function openDetail(s){cur=s;stopPlay();
 function reconHTML(){const s=cur;
  const stg=ana.stages||[{name:'全体',a:0,b:s.rec.length,t:s.t,moves:s.rec.map(r=>r[0])}];
  const head=`<div class="empty" style="margin:0 2px 6px">解析方法: ${ana.method==='roux'?'Roux':'CFOP'}${cfg.method==='auto'?'(自動判定)':''}</div>`;
- return head+stg.map(st=>{const tk=stageTokens(ana,st);const ms=tk.map(t=>`<s class="${(t.end===rIdx||(t.end===rIdx+1&&t.m[0]==='M'&&rIdx>st.a))?'cur':''}">${t.m}</s>`).join(' ');
+ return head+stg.map(st=>{const tk=stageTokens(ana,st);const ms=tk.map(t=>`<s class="${(t.end===rIdx||(t.end===rIdx+1&&/^[MSE]/.test(t.m)&&rIdx>st.a))?'cur':''}">${t.m}</s>`).join(' ');
   return`<div class="st"><header><b>${st.name}</b><span>${(st.t/1000).toFixed(2)} 秒 · ${tk.length} 手</span></header><code>${ms||'(スキップ)'}</code></div>`;}).join('')+
   (ana.stages?'':'<div class="empty">段階の切れ目を判定できなかったので、全体の手順だけ表示しています。</div>');}
 function setIdx(i,animate){const n=Math.max(0,Math.min(i,cur.rec.length));
@@ -1126,7 +1154,6 @@ async function timerConnect(){
 function onTDisc(){if(!tConnected&&!tdev)return;tConnected=false;$('btnTimer').textContent='G5を接続';setTStatus('G5 切断されました',false);if(phase==='solving'){phase='scramble';newScramble();}renderPhase();}
 window.__tdisc=()=>{try{if(tdev&&tdev.gatt.connected)tdev.gatt.disconnect();}catch(e){}};
 $('btnTimer').onclick=()=>timerConnect();
-window.__qt={onData:qtOnData,setConn:v=>{tConnected=v;renderPhase();}};
 
 /* ---- Bluetooth ---- */
 const SUF='-0000-1000-8000-00805f9b34fb',NUS='-b5a3-f393-e0a9-e50e24dc4179';
@@ -1315,6 +1342,7 @@ async function qiyiDriver(name,svc,advMac){
 $('btnConnect').onclick=connect;
 if(!navigator.bluetooth&&cfg.mode!=='manual')setStatus('このブラウザは Bluetooth 非対応です(Bluefy で開くと接続できます)。長押しで手動計測できます',false);
 newScramble();renderNet();renderAll();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
 }
 </script>
 </body>
