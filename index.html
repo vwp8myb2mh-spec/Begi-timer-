@@ -333,7 +333,7 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
     <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
   </ol>
   <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
-  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブはスライス(M・S・E)を向かい合う2面の同時回転として送ってくるので(M = R と L'、S = F' と B、E = U と D')、これをスライスにまとめ、そのあとの面の名前も実際に回した面に直して表示します。手数は STM(スライス1回=1手、U U は U2 として1手)を基本に、ETM(実際に回した回数)と HTM(外側の面だけで数え、M は2手)も表示します。左右の面がばらばらに届いたとき(R R L' L' など)も合計して M2 などにまとめます。スライスとみなす時間幅は設定で 0.1 / 0.15 / 0.25 秒から選べます。Roux では段階ごとの目安手数(FB 7–9、SB 13–15、CMLL 9–11、LSE 12–15)と比べ、手順の途中で 0.3 秒以上止まった所には止まった時間を表示します。Roux の手順は、FB を左・ブロックの底を下にした握りに合わせて表記します。記録の詳細では、各段階の「認識」(前の段階の最後の手から最初の手までの止まっていた時間)と「実行」(最初の手から最後の手まで)、TPS、CMLL のケース(Sune・AS・H・Pi・U・T・L・O と角の入れ替え方)、EO 開始時の向きずれエッジの枚数を表示します。統計では CMLL のケース別に、時間がかかる順で並べます。r などのワイドムーブは、キューブからは反対側の1面の回転(r なら L)として届くため、区別できません。</p>
+  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブはスライス(M・S・E)を向かい合う2面の同時回転として送ってくるので(M = R と L'、S = F' と B、E = U と D')、これをスライスにまとめ、そのあとの面の名前も実際に回した面に直して表示します。手数は STM(スライス1回=1手、U U は U2 として1手)を基本に、ETM(実際に回した回数)と HTM(外側の面だけで数え、M は2手)も表示します。左右の面がばらばらに届いたとき(R R L' L' など)も合計して M2 などにまとめます。スライスとみなす時間幅は設定で 0.1 / 0.15 / 0.25 秒から選べます。Roux の解析では、真ん中の列の回転はすべて M として判定します(S・E は使いません)。Roux では段階ごとの目安手数(FB 7–9、SB 13–15、CMLL 9–11、LSE 12–15)と比べ、手順の途中で 0.3 秒以上止まった所には止まった時間を表示します。Roux の手順は、FB を左・ブロックの底を下にした握りに合わせて表記します。記録の詳細では、各段階の「認識」(前の段階の最後の手から最初の手までの止まっていた時間)と「実行」(最初の手から最後の手まで)、TPS、CMLL のケース(Sune・AS・H・Pi・U・T・L・O と角の入れ替え方)、EO 開始時の向きずれエッジの枚数を表示します。統計では CMLL のケース別に、時間がかかる順で並べます。r などのワイドムーブは、キューブからは反対側の1面の回転(r なら L)として届くため、区別できません。</p>
   <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
 </details></div>
   <h3>このアプリについて</h3>
@@ -622,12 +622,12 @@ function analyzeRoux(start,rec){
  const fb=rouxFrame(states[first[1]],1),lc1=fb?fb[40]:-1;let src=null;
  for(const r of ROTS){const v=r.map(i=>states[first[2]][i]);if(rouxLevel(v)>=2){if(!src)src=r;if(v[40]===lc1){src=r;break;}}}
  if(src){const gm={};FACES.split('').forEach((X,k)=>gm[X]=FACES[fc(src[k*9+4])]);
-  const endId=sliceTokens(rec.slice(0,first[2])).pm,pm0={};FACES.split('').forEach(X=>pm0[endId[X]]=gm[X]);info.grip=pm0;}
+  const endId=sliceTokens(rec.slice(0,first[2]),150,null,['M']).pm,pm0={};FACES.split('').forEach(X=>pm0[endId[X]]=gm[X]);info.grip=pm0;}
  return{states,info,stages:[seg('FB',0,first[1]),seg('SB',first[1],first[2]),seg('CMLL',first[2],first[3]),
   seg('LSE EO',first[3],first[4]),seg('LSE UL/UR',first[4],first[5]),seg('LSE 4c',first[5],n)]};}
 /* Rebuild what the solver physically did: smart cubes report an M slice as R and L' together, and after
    that every face name is shifted (physical U is reported as B, ...). Merge the pairs into M and translate back. */
-function sliceTokens(rec,gap=150,pm0){const out=[];let pm=Object.assign({U:'U',R:'R',F:'F',D:'D',L:'L',B:'B'},pm0||{});
+function sliceTokens(rec,gap=150,pm0,only){const out=[];let pm=Object.assign({U:'U',R:'R',F:'F',D:'D',L:'L',B:'B'},pm0||{});
  // physical slice = two opposite faces reported together: M = R + L', S = F' + B, E = U + D'
  const SL=[{n:'M',a:'R',b:'L',sa:'',sb:"'"},{n:'S',a:'F',b:'B',sa:"'",sb:''},{n:'E',a:'U',b:'D',sa:'',sb:"'"}];
  const inv=x=>x===''?"'":x==="'"?'':'2';
@@ -638,7 +638,7 @@ function sliceTokens(rec,gap=150,pm0){const out=[];let pm=Object.assign({U:'U',R
  const qOf=m=>m.endsWith("'")?3:m.endsWith('2')?2:1;
  // a slice can arrive as R L', or split into quarters (R R L' L', R L' R L'): add up both faces of the axis in a short burst
  const slice=i=>{let best=null;
-  for(const sl of SL){const A=pm[sl.a],B=pm[sl.b],ka=sl.sa===''?1:3,kb=sl.sb===''?1:3;let na=0,nb=0,seenA=false,seenB=false;
+  for(const sl of SL){if(only&&!only.includes(sl.n))continue;const A=pm[sl.a],B=pm[sl.b],ka=sl.sa===''?1:3,kb=sl.sb===''?1:3;let na=0,nb=0,seenA=false,seenB=false;
    for(let j=i;j<rec.length&&j<i+4;j++){const f=rec[j][0][0];if(f!==A&&f!==B)break;if(rec[j][1]-rec[i][1]>gap*1.6)break;
     if(f===A){na=(na+qOf(rec[j][0]))%4;seenA=true;}else{nb=(nb+qOf(rec[j][0]))%4;seenB=true;}
     const q=(na*ka)%4;if(j>i&&seenA&&seenB&&q&&nb===(q*kb)%4)best={sl:sl.n,q,last:j};}
@@ -649,7 +649,7 @@ function sliceTokens(rec,gap=150,pm0){const out=[];let pm=Object.assign({U:'U',R
   const f=x[0][0],suf=x[0].slice(1),phys=Object.keys(pm).find(k=>pm[k]===f)||f;out.push({m:phys+suf,start:i,end:i+1,etm:suf==='2'?2:1,htm:1,t0:x[1],t:x[1]});}
  out.pm=pm;return out;}
 /* STM tokens: slices count once and two same quarter turns in a row become a half turn (U U -> U2) */
-function mergeSlices(rec,a,b,pm0,gap){const t=sliceTokens(rec,gap||150,pm0).filter(t=>t.end>a&&t.end<=b),o=[];
+function mergeSlices(rec,a,b,pm0,gap,only){const t=sliceTokens(rec,gap||150,pm0,only).filter(t=>t.end>a&&t.end<=b),o=[];
  for(const x of t){const p=o[o.length-1];
   if(p&&p.m===x.m&&/^[URFDLBMSE]'?$/.test(x.m)){p.m=x.m[0]+'2';p.end=x.end;p.t=x.t;p.etm+=x.etm;p.htm=/^[MSE]/.test(x.m)?2:1;}
   else o.push({...x});}
@@ -889,7 +889,8 @@ function anaOf(s){if(!s.rec||!s.st0)return null;const st=unpack(s.st0),m=(cfgRef
 const grpKey=n=>n.split(' ')[0];
 function groups(a){const o=[];a.stages.forEach(x=>{const k=grpKey(x.name);let g=o.find(y=>y.k===k);if(!g)o.push(g={k,t:0,n:0});g.t+=x.t;g.n+=stageTokens(a,x).length;});return o;}
 const sGap=()=>(cfgRef&&cfgRef.sliceGap)||150;
-function stageTokens(a,st){return C.mergeSlices(a.rec,st.a,st.b,a.info&&a.info.grip,sGap());}
+// Roux: every middle-layer turn is an M (S/E are never used), so only R+L pairs are merged
+function stageTokens(a,st){return C.mergeSlices(a.rec,st.a,st.b,a.info&&a.info.grip,sGap(),a.method==='roux'?['M']:null);}
 function splitsHTML(s){const a=anaOf(s);if(!a||!a.stages)return'';a.rec=s.rec;
  return groups(a).map(g=>`<span>${g.k}<b>${(g.t/1000).toFixed(2)}</b></span>`).join('');}
 function finishSolve(at,exact){
