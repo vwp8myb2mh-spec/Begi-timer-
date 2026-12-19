@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>スマートキューブタイマー</title>
-<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まり、設定で手動計測を選ぶとスクランブルとタイマーだけの大きな画面になる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブを CFOP(クロス・F2L・OLL・PLL)か Roux(FB・SB・CMLL・LSE)に自動で分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
+<meta name="claude:search" content="ルービックキューブ用のスピードキュービングタイマー。Bluefy などの Web Bluetooth ブラウザで GAN・MoYu AI・QiYi・Giiker・GoCube のスマートキューブとつなぎ、スクランブル完了・計測開始・完成停止を自動で行う。キューブなしでも画面長押しで手動計測でき、ao5・ao12 などの記録を表示する。タイマー画面はスクランブル・タイマー・3D キューブが1画面に収まり、設定で手動計測を選ぶとスクランブルとタイマーだけの大きな画面になる。QiYi の Bluetooth アダプターを付けた StackMat G5 タイマーともつなげる。タイマー・記録・統計のタブが上部にあり、記録はタイムだけを並べた一覧を秒数で絞り込める。設定でインスペクション、文字サイズ、テーマや色を変えられる。キューブを回すと面が回る 3D 表示があり、各ソルブを CFOP(クロス・F2L・OLL・PLL)か Roux(FB・SB・CMLL・LSE)に自動で分けた再現と 3D のリプレイ、タイム推移グラフ、ao100、連続練習日数を表示する。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--card:light-dark(#ffffff,#161b23);--ink:light-dark(#0d1117,#e8edf3);--mut:light-dark(#5d6773,#8b96a3);--line:light-dark(#dde2e8,#262e3a);--acc:#ff5a1f;--ok:#17b26a;--warn:#f5b301;--bad:#f04438}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -28,7 +28,12 @@ button:disabled{opacity:.45}
 header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
 header button{min-height:40px}
 header h1{font-size:clamp(16px,4.4vw,19px);margin:0;flex:1;letter-spacing:.01em}
-#status{font-size:12px;color:var(--mut);width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status,#tstatus{font-size:12px;color:var(--mut);width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tstatus{margin-top:-6px}
+body.g5 header h1{display:none}
+body.g5 #btnConnect{background:var(--card);color:var(--ink);border-color:var(--line);font-weight:400}
+body.g5 header button:not(.icon){flex:1}
+body.g5 #pad{min-height:calc(100vh - 405px)}
 #status b{color:var(--ink)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
 .dot.on{background:var(--ok)}
@@ -36,9 +41,11 @@ header h1{font-size:clamp(16px,4.4vw,19px);margin:0;flex:1;letter-spacing:.01em}
 <div id="frameNote">枠の中で表示されているため、Bluetooth が使えないことがあります。「キューブを接続」で選択画面が出ない場合は、このページの HTML を自分の https ページ(GitHub Pages など)に置いて開いてください。<a id="frameLink" hidden></a></div>
 <header>
   <h1>キューブタイマー</h1>
+  <button id="btnTimer" class="pri" style="display:none">G5を接続</button>
   <button id="btnConnect" class="pri">キューブを接続</button>
   <button id="btnSet" aria-label="設定" class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <div id="status"><span class="dot" id="dot"></span><span id="statusText">未接続(画面の長押しで手動計測できます)</span></div>
+  <div id="tstatus" style="display:none"><span class="dot" id="tdot"></span><span id="tstatusText">G5 未接続</span></div>
 </header>
 <style>
 button.icon{width:42px;padding:0;display:grid;place-items:center}
@@ -113,12 +120,12 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 #mStats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 2px}
 #mStats small{display:block;font-size:12px;color:var(--mut)}
 #mStats b{font:600 18px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
-body.manual #btnConnect,body.manual #cubeRow{display:none}
-body.manual #mStats{display:grid}
-body.manual #scrMoves{font-size:calc(clamp(20px,6.2vw,30px)*var(--ss,1))}
-body.manual #pad{min-height:calc(100vh - 330px);display:flex;flex-direction:column;justify-content:center}
-body.manual #time{font-size:calc(clamp(64px,min(25vw,17vh),170px)*var(--ts,1))}
-body.manual #phase{font-size:16px}
+body.manual #btnConnect,body.manual #cubeRow,body.nocube #cubeRow{display:none}
+body.manual #mStats,body.nocube #mStats{display:grid}
+body.manual #scrMoves,body.nocube #scrMoves{font-size:calc(clamp(20px,6.2vw,30px)*var(--ss,1))}
+body.manual #pad,body.nocube #pad{min-height:calc(100vh - 330px);display:flex;flex-direction:column;justify-content:center}
+body.manual #time,body.nocube #time{font-size:calc(clamp(64px,min(25vw,17vh),170px)*var(--ts,1))}
+body.manual #phase,body.nocube #phase{font-size:16px}
 </style>
 <section id="mStats"></section>
 <section id="cubeRow">
@@ -295,6 +302,7 @@ body.manual #phase{font-size:16px}
   <summary>使い方と対応キューブ</summary>
   <ol>
     <li>Bluefy でこのページを開き、「キューブを接続」を押してキューブを選びます。</li>
+    <li>G5 タイマー(QiYi の Bluetooth アダプター付き)を使うときは、設定の「計測方法」で「G5タイマー」を選び、「G5を接続」を押します。キューブも一緒につなぐと、スクランブルの確認と手順の再現ができます。</li>
     <li>表示されたスクランブルどおりに回すと、進み具合が色で表示されます。間違えたら赤字の「戻す」手順で戻せます。</li>
     <li>スクランブルが終わると準備完了になり、最初の1手でタイマーが自動スタート、揃った瞬間に止まります。</li>
     <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
@@ -574,7 +582,7 @@ let toastT;function toast(m,ms=3200){const t=$('toast');t.textContent=m;t.style.
 /* ---- cube state & scramble tracking ---- */
 let cube=C.solvedState(),scr=[],target=null,steps=[],pos=0,errs=[],halfDir=0;
 let phase='scramble';// scramble | ready | insp | solving | done
-let t0=0,inspStart=0,inspPen=0,moveCount=0,lastSolve=null,connected=false;
+let t0=0,inspStart=0,inspPen=0,moveCount=0,lastSolve=null,connected=false,tConnected=false;
 
 function newScramble(){scr=C.genScramble();target=C.applyMoves(C.solvedState(),scr);
  steps=[];scr.forEach((m,i)=>{const{f,n}=C.parseMove(m);if(n===2){steps.push({f,d:0,i,half:0},{f,d:0,i,half:1});}else steps.push({f,d:n===1?1:-1,i});});
@@ -676,6 +684,11 @@ function tick(){const now=performance.now(),tm=$('time');
 raf=requestAnimationFrame(tick);
 
 function renderPhase(){const ph=$('phase'),tm=$('time');
+ if(tConnected){const m={scramble:inspOn?'タップでインスペクション → G5 でスタート':'G5 に手を置いて離すとスタート',ready:'準備完了 — G5 に手を置いて離すとスタート',insp:'インスペクション中 — G5 でスタート',solving:'計測中 — G5 に手を置くとストップ',done:'完成!'}[phase];
+  ph.textContent=m;if(phase==='ready')tm.className='go';
+  $('penBtns').style.visibility=lastSolve&&(phase==='scramble'||phase==='done'||phase==='ready')?'visible':'hidden';
+  if(lastSolve){['bOK','bP2','bDNF'].forEach(id=>$(id).classList.remove('sel'));$(lastSolve.pen===-1?'bDNF':lastSolve.pen===2000?'bP2':'bOK').classList.add('sel');}
+  renderScr();return;}
  const msg={scramble:connected?'スクランブルどおりに回してください':'長押しで準備 → 離してスタート',
   ready:'準備完了 — 最初の1手でスタート',insp:connected?'インスペクション中 — 回すとスタート':'インスペクション中 — 長押し → 離してスタート',
   solving:connected?'計測中 — 揃うと自動で止まります':'計測中 — タップで停止',done:'完成!'}[phase];
@@ -703,8 +716,8 @@ function groups(a){const o=[];a.stages.forEach(x=>{const k=grpKey(x.name);let g=
 function stageTokens(a,st){return a.method==='roux'?C.mergeSlices(a.rec,st.a,st.b):st.moves.map((m,j)=>({m,end:st.a+j+1}));}
 function splitsHTML(s){const a=anaOf(s);if(!a||!a.stages)return'';a.rec=s.rec;
  return groups(a).map(g=>`<span>${g.k}<b>${(g.t/1000).toFixed(2)}</b></span>`).join('');}
-function finishSolve(at){
- const t=Math.round(at-t0);phase='done';
+function finishSolve(at,exact){
+ const t=exact!=null?exact:Math.round(at-t0);phase='done';
  const s={t,pen:inspPen,scr:scr.join(' '),mv:connected?rec.length:null,d:Date.now()};
  if(connected&&rec.length&&startState){s.rec=rec;s.st0=pack(startState);}
  const wasPB=solves.every(x=>C.val(x)>C.val(s));
@@ -718,7 +731,8 @@ function finishSolve(at){
 /* ---- incoming cube moves ---- */
 function onCubeMove(m){
  const at=performance.now();const{f,n}=C.parseMove(m);
- if(phase==='ready'||phase==='insp')startSolve(at);
+ const g5=tConnected;
+ if(!g5&&(phase==='ready'||phase==='insp'))startSolve(at);
  if(phase==='solving')rec.push([m,Math.round(at-t0)]);
  const qs=n===2?[1,1]:[n===1?1:-1];
  for(const d of qs){
@@ -726,9 +740,9 @@ function onCubeMove(m){
   if(phase==='scramble'||phase==='done'){
    if(phase==='done')newScramble();
    trackScramble(f,d);
-   if(C.sameState(cube,target)){scrambledReady();}
+   if(C.sameState(cube,target)){if(g5){if(!inspOn){phase='ready';renderPhase();}}else scrambledReady();}
   }
-  if(phase==='solving'&&C.isSolved(cube)){finishSolve(at);break;}
+  if(!g5&&phase==='solving'&&C.isSolved(cube)){finishSolve(at);break;}
  }
  renderNet();renderScr();}
 function setCubeState(st){cube=st;pos=0;errs=[];renderNet();v3d.setState(cube);
@@ -736,7 +750,8 @@ function setCubeState(st){cube=st;pos=0;errs=[];renderNet();v3d.setState(cube);
 
 /* ---- manual timer (pad / space) ---- */
 let holdT=null,holdReady=false,holding=false;
-function padDown(){if(connected&&phase!=='solving')return;
+function padDown(){if(tConnected){if(inspOn&&(phase==='scramble'||phase==='ready'||phase==='done')){if(phase==='done')newScramble();phase='insp';inspStart=performance.now();renderPhase();}return;}
+ if(connected&&phase!=='solving')return;
  if(phase==='solving'){finishSolve(performance.now());return;}
  holding=true;holdReady=false;$('time').className='hold';
  holdT=setTimeout(()=>{holdReady=true;$('time').className='go';$('time').textContent='0.00';},300);}
@@ -879,7 +894,7 @@ $('optInsp').onchange=e=>{inspOn=e.target.checked;store.set('sct.insp',inspOn);}
 const SET_DEF={method:'auto',mode:'bt',ts:1,ss:1,zs:1,theme:'auto',acc:'#ff5a1f',tc:'ink',view:'3d'};
 let cfg=Object.assign({},SET_DEF,store.get('sct.cfg',{}));
 const OPTS={ts:[['小',.75],['標準',1],['大',1.15],['特大',1.3]],ss:[['小',.8],['標準',1],['大',1.25]],zs:[['小',.9],['標準',1],['大',1.12]],
- mode:[['Bluetooth','bt'],['手動','manual']],method:[['CFOP','cfop'],['Roux','roux'],['自動','auto']],view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
+ mode:[['キューブ','bt'],['G5タイマー','g5'],['手動','manual']],method:[['CFOP','cfop'],['Roux','roux'],['自動','auto']],view:[['3D','3d'],['展開図','net'],['なし','off']],theme:[['自動','auto'],['ライト','light'],['ダーク','dark']],tc:[['標準','ink'],['アクセント色','acc']]};
 const ACCS=[['オレンジ','#ff5a1f'],['青','#2563eb'],['緑','#16a34a'],['紫','#9333ea'],['ピンク','#e11d74'],['水色','#0891b2'],['黄土','#d97706']];
 function applyCfg(){const r=document.documentElement;
  r.style.setProperty('--ts',cfg.ts);r.style.setProperty('--ss',cfg.ss);r.style.setProperty('--acc',cfg.acc);
@@ -887,10 +902,13 @@ function applyCfg(){const r=document.documentElement;
  if(cfg.theme==='auto')delete r.dataset.theme;else r.dataset.theme=cfg.theme;
  document.body.style.zoom=cfg.zs===1?'':cfg.zs;
  if(cfg.net===false&&!cfg.viewSet){cfg.view='off';}cfg.viewSet=1;
- const man=cfg.mode==='manual';document.body.classList.toggle('manual',man);
+ const man=cfg.mode==='manual';document.body.classList.toggle('manual',man);document.body.classList.toggle('g5',cfg.mode==='g5');
+ $('btnTimer').style.display=cfg.mode==='g5'?'':'none';$('tstatus').style.display=cfg.mode==='g5'?'':'none';
+ if(cfg.mode!=='g5'&&window.__tdisc)window.__tdisc();
+ layoutCube();if(!connected)$('btnConnect').textContent=cfg.mode==='g5'?'キューブ':'キューブを接続';
  document.querySelector('#settings .seg[data-k=view]').closest('.row').style.display=man?'none':'';
  if(man){window.__disc&&window.__disc();setStatus('手動計測モード — 長押し → 離してスタート、タップでストップ',false);}
- else if(!connected)setStatus('未接続(「キューブを接続」を押してください)',false);
+ else if(!connected)setStatus(cfg.mode==='g5'?'キューブ未接続(つなぐとスクランブル確認と手順の再現ができます)':'未接続(「キューブを接続」を押してください)',false);
  renderPhase();
  $('net').style.display=cfg.view==='net'?'':'none';$('c3d').style.display=cfg.view==='3d'?'':'none';
  $('cubeRow').classList.toggle('nocube',cfg.view==='off');
@@ -912,6 +930,71 @@ function askMac(msg,def){return new Promise(res=>{$('macMsg').textContent=msg;$(
  const done=v=>{$('macDlg').style.display='none';$('macOk').onclick=$('macCancel').onclick=null;res(v);};
  $('macOk').onclick=()=>{const m=C.normMac($('macIn').value);if(!m){toast('12桁の16進数で入力してください');return;}done(m);};
  $('macCancel').onclick=()=>done(null);setTimeout(()=>$('macIn').focus(),50);});}
+
+/* ---- G5 StackMat through the QiYi Bluetooth adapter (also QiYi smart timer) ---- */
+const QT={svc:'0000fd50-0000-1000-8000-00805f9b34fb',w:'00000001-0000-1001-8001-00805f9b07d0',r:'00000002-0000-1001-8001-00805f9b07d0'};
+const qtKey=C.expandKey(new Array(16).fill(0x77));
+let tdev=null,twc=null,tGot=false,qWait=0,qLen=0,qBuf=[];
+function layoutCube(){document.body.classList.toggle('nocube',cfg.mode==='g5'&&!connected);if(window.v3d)v3d.resize();}
+function setTStatus(t,on){$('tstatusText').innerHTML=t;$('tdot').className='dot'+(on?' on':'');}
+async function qtSend(sendSN,ackSN,cmd,data){
+ const m=[sendSN>>>24&255,sendSN>>16&255,sendSN>>8&255,sendSN&255,ackSN>>>24&255,ackSN>>16&255,ackSN>>8&255,ackSN&255,cmd>>8&255,cmd&255,data.length>>8&255,data.length&255,...data];
+ const c=C.crc16(m);m.push(c>>8,c&255);
+ for(let i=0;i<m.length;i+=16){const blk=m.slice(i,i+16);while(blk.length<16)blk.push(1);
+  const enc=Array.from(C.aesEnc(blk,qtKey));const pkt=(i===0?[0,m.length+2,0x40,0]:[i>>4]).concat(enc);
+  try{await withTimeout(twc.writeValue(new Uint8Array(pkt)),3000,'G5 への送信');}catch(e){L('G5: 送信エラー '+(e&&e.message||e));}}}
+function qtHello(mac){const c=/^QY-Timer-V2-/i.test(tdev.name||'')?[0,0,0,0,0,36,5,0,4,77,20]:[0,0,0,0,0,33,8,0,1,5,90];
+ for(let i=5;i>=0;i--)c.push(parseInt(mac.slice(i*3,i*3+2),16));return qtSend(1,0,1,c);}
+const T_STATE=['idle','insp','getset','running','finished','stopped','disc'];
+function qtOnData(raw){let msg=Array.from(raw);
+ if(msg[0]!==qWait){qWait=0;qBuf=[];if(msg[0]!==0)return;}
+ if(msg[0]===0){qLen=msg[1]-2;msg=msg.slice(4);}else msg=msg.slice(1);
+ for(let i=0;i<msg.length;i+=16){const b=msg.slice(i,i+16);if(b.length<16){qWait=0;qBuf=[];return;}qBuf=qBuf.concat(Array.from(C.aesDec(b,qtKey)));}
+ if(qBuf.length<qLen){qWait++;return;}
+ const d=qBuf.slice(0,qLen);qWait=0;qBuf=[];
+ const len=d[10]<<8|d[11];if(C.crc16(d.slice(0,len+12).concat([d[len+13],d[len+12]]))!==0){L('G5: CRC エラー');return;}
+ const sSN=(d[0]<<24|d[1]<<16|d[2]<<8|d[3])>>>0,aSN=(d[4]<<24|d[5]<<16|d[6]<<8|d[7])>>>0,cmd=d[8]<<8|d[9],x=d.slice(12,len+12);
+ tGot=true;if(cmd!==0x1003)return;
+ const u32=o=>((x[o]<<24|x[o+1]<<16|x[o+2]<<8|x[o+3])>>>0);
+ if(x[0]===1&&x[1]===1){const solve=u32(8);L('G5: 記録 '+solve+'ms');qtSend(aSN+1,sSN,0x1003,[0]);g5Finish(solve);}
+ else if(x[0]===4&&x[1]===4){const st=T_STATE[x[4]],t=u32(5);g5State(st,t);}}
+function g5State(st,t){const now=performance.now(),tm=$('time');
+ if(st==='getset'){if(phase!=='solving'){tm.className='go';tm.textContent='0.00';}}
+ else if(st==='running'){if(phase!=='solving'){if(phase==='done')newScramble();startSolve(now-(t||0));}}
+ else if(st==='finished'||st==='stopped'){if(phase==='solving'&&t>0)g5Finish(t);}
+ else if(st==='idle'){if(phase!=='solving'&&phase!=='insp'){tm.className='';if(!lastSolve||phase==='scramble')tm.textContent=lastSolve&&phase!=='scramble'?tm.textContent:'0.00';}}
+ else if(st==='disc'){onTDisc();}}
+function g5Finish(ms){if(phase!=='solving')return;finishSolve(performance.now(),ms);}
+async function timerConnect(){
+ if(!navigator.bluetooth){toast('このブラウザは Web Bluetooth に対応していません。Bluefy で開いてください。',5000);return;}
+ if(tConnected&&tdev){try{tdev.gatt.disconnect();}catch(e){}return;}
+ const base={filters:[{namePrefix:'QY-Adapter'},{namePrefix:'QY-Timer'}],optionalServices:[QT.svc]};
+ try{L('G5: 選択画面を表示');try{tdev=await navigator.bluetooth.requestDevice(Object.assign({optionalManufacturerData:[0x0504]},base));}
+  catch(e){if(e&&e.name==='NotFoundError')return;tdev=await navigator.bluetooth.requestDevice(base);}}
+ catch(e){L('G5: 選択画面の結果: '+(e&&(e.name+' '+e.message)));return;}
+ const name=(tdev.name||'').trim();L('G5: 選択 '+name);setTStatus(`<b>${esc(name)}</b> に接続中…`,false);
+ const m4=/^QY-(?:Timer|Adapter).*-([0-9A-F]{4})$/i.exec(name);
+ const guess=m4?((/^QY-Adapter/i.test(name)?'CC:A8':'CC:A1')+':00:00:'+m4[1].slice(0,2)+':'+m4[1].slice(2,4)).toUpperCase():null;
+ let mac=store.get('sct.mac.'+name,null);
+ if(!mac){const a=await macFromAdv(tdev,'qtimer');if(a){mac=a;L('G5: MAC 自動取得 '+a);}}
+ if(!mac)mac=guess;if(!mac)mac=await getMac(name,null,null);if(!mac){setTStatus('G5 未接続',false);return;}
+ tdev.removeEventListener('gattserverdisconnected',onTDisc);tdev.addEventListener('gattserverdisconnected',onTDisc);
+ try{const srv=await withTimeout(tdev.gatt.connect(),15000,'G5 への接続');L('G5: Bluetooth 接続 OK');
+  const sv=await srv.getPrimaryService(QT.svc);twc=await sv.getCharacteristic(QT.w);const rc=await sv.getCharacteristic(QT.r);
+  rc.addEventListener('characteristicvaluechanged',e=>{try{const v=e.target.value;qtOnData(new Uint8Array(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength)));}catch(err){L('G5: 受信エラー '+err.message);}});
+  await withTimeout(rc.startNotifications(),10000,'G5 の通知開始');
+  tGot=false;L('G5: あいさつ送信 MAC '+mac);await qtHello(mac);await new Promise(r=>setTimeout(r,2500));
+  if(!tGot&&guess&&mac!==guess){mac=guess;L('G5: 推測 MAC で再送 '+mac);await qtHello(mac);await new Promise(r=>setTimeout(r,2500));}
+  if(!tGot){const m=await getMac(name,null,guess,'G5(QiYi アダプター)から応答がありません。MAC アドレスを確認してください。');
+   if(m){mac=m;await qtHello(mac);await new Promise(r=>setTimeout(r,2500));}}
+  if(!tGot)L('G5: 応答はまだありませんが、計測時に届くか待ちます');
+  store.set('sct.mac.'+name,mac);tConnected=true;$('btnTimer').textContent='G5 切断';
+  setTStatus(`<b>${esc(name)}</b> 接続中 — G5 で計測します`,true);renderPhase();
+ }catch(e){L('G5: 接続エラー '+(e&&e.message||e));setTStatus('G5 に接続できませんでした',false);toast('G5 接続エラー: '+(e&&e.message||e),8000);try{tdev.gatt.disconnect();}catch(_){}}}
+function onTDisc(){if(!tConnected&&!tdev)return;tConnected=false;$('btnTimer').textContent='G5を接続';setTStatus('G5 切断されました',false);if(phase==='solving'){phase='scramble';newScramble();}renderPhase();}
+window.__tdisc=()=>{try{if(tdev&&tdev.gatt.connected)tdev.gatt.disconnect();}catch(e){}};
+$('btnTimer').onclick=()=>timerConnect();
+window.__qt={onData:qtOnData,setConn:v=>{tConnected=v;renderPhase();}};
 
 /* ---- Bluetooth ---- */
 const SUF='-0000-1000-8000-00805f9b34fb',NUS='-b5a3-f393-e0a9-e50e24dc4179';
@@ -936,6 +1019,7 @@ function macFromAdv(dev,kind,ms=8000){
    else{if(!md.size)return;
     for(const[id,v]of md){if(kind==='gan'&&(id&0xff)!==1)continue;
      dv=kind==='gan'?new DataView(v.buffer.slice(v.byteOffset,v.byteOffset+Math.min(9,v.byteLength))):v;break;}}
+   if(kind==='qtimer'&&dv&&dv.byteLength>=6){const m=[];for(let i=5;i>=0;i--)m.push(dv.getUint8(i).toString(16).padStart(2,'0'));fin(m.join(':').toUpperCase());return;}
    const mac=last6(dv);if(mac)fin(mac);}catch(err){}};
   dev.addEventListener('advertisementreceived',h);
   try{const p=dev.watchAdvertisements(ac?{signal:ac.signal}:undefined);p&&p.catch&&p.catch(()=>fin(null));}catch(e){fin(null);}
@@ -986,14 +1070,14 @@ async function connect(){
   else if(s=await trySvc(srv,UUID.qys))driver=await qiyiDriver(name,s,advMac);
   else throw new Error('対応していないキューブです');
   if(!driver){device.gatt.disconnect();return;}
-  connected=true;$('btnConnect').textContent='切断';$('btnConnect').classList.remove('pri');
+  connected=true;layoutCube();$('btnConnect').textContent='切断';$('btnConnect').classList.remove('pri');
   setStatus(`<b>${esc(name)}</b> 接続中(${driver.label})`,true);renderPhase();
  }catch(e){console.error(e);L('接続エラー: '+(e&&e.message||e));setStatus('接続できませんでした。Bluefy を一度終了し、キューブの電源を入れ直してから試してください',false);
   toast('接続エラー: '+(e&&e.message||e),8000);try{device.gatt.disconnect();}catch(_){}}
  if(driver)L('接続完了: '+driver.label);
 }
 window.__disc=()=>{try{if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();}catch(e){}};
-function onDisc(){connected=false;driver=null;$('btnConnect').textContent='キューブを接続';$('btnConnect').classList.add('pri');setStatus(cfg.mode==='manual'?'手動計測モード — 長押し → 離してスタート、タップでストップ':'切断されました(長押しで手動計測できます)',false);renderPhase();}
+function onDisc(){connected=false;layoutCube();driver=null;$('btnConnect').textContent=cfg.mode==='g5'?'キューブ':'キューブを接続';$('btnConnect').classList.add('pri');setStatus(cfg.mode==='manual'?'手動計測モード — 長押し → 離してスタート、タップでストップ':'切断されました(長押しで手動計測できます)',false);renderPhase();}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function battery(b){if(b>=0&&b<=100)setStatus(`<b>${esc(device.name||'')}</b> 接続中(${driver?driver.label:''}) · 電池 ${b}%`,true);}
 
