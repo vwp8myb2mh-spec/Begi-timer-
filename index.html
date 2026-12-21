@@ -333,7 +333,7 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
     <li>接続時にキューブが揃っていない場合は、揃えてから「揃った状態にする」を押してください。</li>
   </ol>
   <p>対応: GAN(Gen2・Gen3・Gen4 プロトコル)、MoYu WeiLong V10 AI / V11 AI(WCU_MY3…)、MoYu AI 2023(AiCube)、QiYi スマートキューブ、Giiker / Mi Smart、GoCube / Rubik's Connected。GAN・MoYu・QiYi は暗号鍵に MAC アドレスを使います。まず自動取得を試し、MoYu と QiYi は名前からも推測します。それでも取れないときは入力欄が出ます。一度入れた MAC は保存されます。</p>
-  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブはスライス(M・S・E)を向かい合う2面の同時回転として送ってくるので(M = R と L'、S = F' と B、E = U と D')、これをスライスにまとめ、そのあとの面の名前も実際に回した面に直して表示します。手数は STM(スライス1回=1手、U U は U2 として1手)を基本に、ETM(実際に回した回数)と HTM(外側の面だけで数え、M は2手)も表示します。左右の面がばらばらに届いたとき(R R L' L' など)も合計して M2 などにまとめます。スライスとみなす時間幅は設定で 0.1 / 0.15 / 0.25 秒から選べます。Roux の解析では、真ん中の列の回転はすべて M として判定します(S・E は使いません)。Roux では段階ごとの目安手数(FB 7–9、SB 13–15、CMLL 9–11、LSE 12–15)と比べ、手順の途中で 0.3 秒以上止まった所には止まった時間を表示します。Roux の手順は、FB を左・ブロックの底を下にした握りに合わせて表記します。記録の詳細では、各段階の「認識」(前の段階の最後の手から最初の手までの止まっていた時間)と「実行」(最初の手から最後の手まで)、TPS、CMLL のケース(Sune・AS・H・Pi・U・T・L・O と角の入れ替え方)、EO 開始時の向きずれエッジの枚数を表示します。統計では CMLL のケース別に、時間がかかる順で並べます。r などのワイドムーブは、キューブからは反対側の1面の回転(r なら L)として届くため、区別できません。</p>
+  <p>ソルブの解析は、設定で CFOP / Roux / 自動 を選べます。自動では、F2L が完成するより前に左右のブロックが揃ったか、M ムーブを4回以上使ったときに Roux と判定します。スマートキューブはスライス(M・S・E)を向かい合う2面の同時回転として送ってくるので(M = R と L'、S = F' と B、E = U と D')、これをスライスにまとめ、そのあとの面の名前も実際に回した面に直して表示します。手数は STM(スライス1回=1手、U U は U2 として1手)を基本に、ETM(実際に回した回数)と HTM(外側の面だけで数え、M は2手)も表示します。左右の面がばらばらに届いたとき(R R L' L' など)も合計して M2 などにまとめます。スライスとみなす時間幅は設定で 0.1 / 0.15 / 0.25 秒から選べます。Roux の解析では、真ん中の列の回転はすべて M として判定します(S・E は使いません)。段階ごとの目安手数(Roux: FB 7–9、SB 13–15、CMLL 9–11、LSE 12–15 / CFOP: クロス 6–8、F2L 24–32、OLL 8–11、PLL 10–14)と比べ、手順の途中で 0.3 秒以上止まった所には止まった時間を表示します。Roux の手順は、FB を左・ブロックの底を下にした握りに合わせて表記します。記録の詳細では、各段階の「認識」(前の段階の最後の手から最初の手までの止まっていた時間)と「実行」(最初の手から最後の手まで)、TPS、CMLL のケース(Sune・AS・H・Pi・U・T・L・O と角の入れ替え方)、EO 開始時の向きずれエッジの枚数を表示します。統計では CMLL のケース別に、時間がかかる順で並べます。r などのワイドムーブは、キューブからは反対側の1面の回転(r なら L)として届くため、区別できません。</p>
   <p>キューブがないときは、計測エリアを長押しして緑になったら離すとスタート、タップでストップします(PC ではスペースキー)。記録はこの端末のこのブラウザにだけ保存されます。</p>
 </details></div>
   <h3>このアプリについて</h3>
@@ -1042,7 +1042,7 @@ function openDetail(s){cur=s;stopPlay();
  $('detail').style.display='block';$('detail').scrollTop=0;r3dv.resize();}
 const GCOL={クロス:'#2563eb',F2L:'#16a34a',OLL:'#f5b301',PLL:'#ff5a1f',FB:'#2563eb',SB:'#16a34a',CMLL:'#f5b301',LSE:'#ff5a1f'};
 const f2=ms=>(ms/1000).toFixed(2);
-const TARGET={FB:[7,9],SB:[13,15],CMLL:[9,11],LSE:[12,15]};
+const TARGET={FB:[7,9],SB:[13,15],CMLL:[9,11],LSE:[12,15],クロス:[6,8],F2L:[24,32],OLL:[8,11],PLL:[10,14]};
 function movesHTML(tk,st){let h='',prevT=st.a>0?cur.rec[st.a-1][1]:null;
  tk.forEach((t,j)=>{const gap=prevT==null?0:t.t0-prevT;if(j>0&&gap>=300)h+=`<span class="gap">${f2(gap)}</span>`;
   h+=`<s class="${rIdx>t.start&&rIdx<=t.end?'cur':''}">${t.m}</s> `;prevT=t.t;});return h;}
@@ -1054,7 +1054,7 @@ function reconHTML(){const s=cur;
   <div class="stack">${rows.map(r=>{const c=GCOL[grpKey(r.st.name)]||'var(--acc)',w=x=>(x/s.t*100).toFixed(2)+'%';
    return`<i style="width:${w(r.tm.rec)};background:${c};opacity:.35"></i><i style="width:${w(Math.max(0,r.st.t-r.tm.rec))};background:${c}"></i>`;}).join('')}</div>
   <div class="legend">${[...new Set(rows.map(r=>grpKey(r.st.name)))].map(k=>`<span><i style="background:${GCOL[k]||'var(--acc)'}"></i>${k}</span>`).join('')}<span><i style="background:var(--mut);opacity:.35"></i>認識</span></div>`;
- if(ana.method==='roux'&&ana.stages){const g={};rows.forEach(r=>{const k=grpKey(r.st.name);g[k]=g[k]||{t:0,rec:0,stm:0};g[k].t+=r.st.t;g[k].rec+=r.tm.rec;g[k].stm+=r.tk.length;});
+ if(ana.stages){const g={};rows.forEach(r=>{const k=grpKey(r.st.name);g[k]=g[k]||{t:0,rec:0,stm:0};g[k].t+=r.st.t;g[k].rec+=r.tm.rec;g[k].stm+=r.tk.length;});
   h+=`<table class="cm" style="margin-top:8px"><thead><tr><th>段階</th><th>タイム</th><th>認識</th><th>STM</th><th>目安</th></tr></thead><tbody>${Object.entries(g).map(([k,v])=>{const tg=TARGET[k],over=tg&&v.stm>tg[1];
    return`<tr><td><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${GCOL[k]};margin-right:6px"></i>${k}</td><td>${f2(v.t)}</td><td>${f2(v.rec)}</td><td style="${over?'color:var(--bad);font-weight:700':''}">${v.stm}${over?' ▲':''}</td><td>${tg?tg[0]+'–'+tg[1]:'-'}</td></tr>`;}).join('')}</tbody></table>
    <div class="legend" style="margin-top:4px">▲ は目安(STM)より多い段階 · 手順の中の小さな数字は 0.3 秒以上止まった時間</div>`;}
