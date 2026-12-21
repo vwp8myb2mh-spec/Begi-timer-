@@ -46,7 +46,10 @@ header h1{font-size:clamp(16px,4.4vw,19px);margin:0;flex:1;letter-spacing:.01em}
 .evbtn{border:0;background:none;padding:0 4px 0 0;min-height:40px;margin-right:auto;display:flex;align-items:center;gap:2px;font-weight:700;font-size:clamp(16px,4.6vw,19px);color:var(--ink)}
 .evbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body.g5 #btnConnect{background:var(--card);color:var(--ink);border-color:var(--line);font-weight:400}
-body.g5 header button:not(.icon):not(.evbtn){flex:1 1 auto}
+body.g5 header{gap:6px}
+body.g5 header button:not(.icon):not(.evbtn){flex:0 1 auto;padding:6px 10px;font-size:14px}
+body.g5 #btnSupport .t{display:none}
+@media(max-width:380px){#btnSupport .t{display:none}header{gap:6px}}
 
 #status b{color:var(--ink)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:1px}
@@ -57,11 +60,14 @@ body.g5 header button:not(.icon):not(.evbtn){flex:1 1 auto}
   <button id="btnEv" class="evbtn" aria-label="種目を選ぶ"><span id="evName">3x3x3</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button id="btnTimer" class="pri" style="display:none">G5を接続</button>
   <button id="btnConnect" class="pri">キューブを接続</button>
+  <a id="btnSupport" href="https://begi-cube-timer.booth.pm/items/9465516" target="_blank" rel="noopener" aria-label="このアプリを応援する(BOOTH)"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="t">応援</span></a>
   <button id="btnSet" aria-label="設定" class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <div id="status"><span class="dot" id="dot"></span><span id="statusText">未接続(画面の長押しで手動計測できます)</span></div>
   <div id="tstatus" style="display:none"><span class="dot" id="tdot"></span><span id="tstatusText">G5 未接続</span></div>
 </header>
 <style>
+#btnSupport{display:flex;align-items:center;gap:3px;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--acc);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+#btnSupport svg{width:16px;height:16px;fill:var(--acc);stroke:none}
 button.icon{width:42px;padding:0;display:grid;place-items:center}
 button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs{position:sticky;top:0;z-index:7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);padding:4px 0 8px}
@@ -90,6 +96,9 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
 #fix{display:none;margin-top:6px;font-size:15px;color:var(--bad);font-weight:600}
 #fix code{font:700 20px ui-monospace,Menlo,monospace}
 </style>
+<div id="supportNote" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:13px;align-items:center;gap:8px">
+  <span style="flex:1"><b id="supportCount"></b> 回の計測、おつかれさまです!気に入ったら <a href="https://begi-cube-timer.booth.pm/items/9465516" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700">500円で応援</a> できます。</span>
+  <button id="supportClose" aria-label="閉じる" style="min-height:32px;padding:0 10px;font-size:13px">×</button></div>
 <section id="scr">
   <div id="scrTop"><span id="scrLabel">スクランブル</span><button id="btnNext" style="min-height:34px;padding:2px 12px;font-size:13px">次へ</button></div>
   <div id="scrMoves"></div>
@@ -341,6 +350,8 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
     <p style="margin:0 0 6px"><b style="color:var(--ink)">Begi-cube-timer</b> — スマートキューブ対応のキューブタイマー</p>
     <p style="margin:0 0 6px">スマートキューブと G5 タイマー(QiYi アダプター)の通信仕様は、<a href="https://github.com/cs0x7f/cstimer" style="color:var(--acc)">csTimer</a>(cs0x7f)のソースコードを参考にしています。</p>
     <p style="margin:0">ライセンス: GPL-3.0 / 記録と設定はこの端末のブラウザにだけ保存され、どこにも送信されません。</p>
+    <a id="supportLink" href="https://begi-cube-timer.booth.pm/items/9465516" target="_blank" rel="noopener" style="display:block;margin-top:10px;text-align:center;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;border-radius:12px;padding:12px">このアプリを応援する(500円 · BOOTH)</a>
+    <p style="margin:6px 0 0;font-size:12px">アプリは無料のまま使えます。応援してくれた方には、お礼の壁紙をお送りします。</p>
   </div>
   <h3>接続ログ(うまくつながらないときに確認用)</h3>
   <div class="grp" style="padding:10px 14px"><pre id="logBox" style="margin:0;max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere">(まだ記録はありません)</pre>
@@ -893,6 +904,9 @@ const sGap=()=>(cfgRef&&cfgRef.sliceGap)||150;
 function stageTokens(a,st){return C.mergeSlices(a.rec,st.a,st.b,a.info&&a.info.grip,sGap(),a.method==='roux'?['M']:null);}
 function splitsHTML(s){const a=anaOf(s);if(!a||!a.stages)return'';a.rec=s.rec;
  return groups(a).map(g=>`<span>${g.k}<b>${(g.t/1000).toFixed(2)}</b></span>`).join('');}
+function supportMilestone(){try{const total=Object.keys(localStorage).filter(k=>k.startsWith('sct.solves')).reduce((a,k)=>a+(JSON.parse(localStorage.getItem(k))||[]).length,0);
+ const shown=store.get('sct.supportShown',[]);const m=[50,200,500,1000].filter(x=>total>=x&&!shown.includes(x)).pop();
+ if(m){shown.push(m);store.set('sct.supportShown',shown);$('supportCount').textContent=m;$('supportNote').style.display='flex';requestAnimationFrame(fitPad);}}catch(e){}}
 function finishSolve(at,exact){
  const t=exact!=null?exact:Math.round(at-t0);phase='done';
  const useCube=connected&&evCube();
@@ -903,6 +917,7 @@ function finishSolve(at,exact){
  $('time').className='';$('time').textContent=fmtSolve(s);
  $('sub').textContent=(wasPB&&solves.length>1&&s.pen!==-1?'自己ベスト更新! ':'')+(s.mv!=null?`${s.mv} 手 · ${(s.mv/(t/1000)).toFixed(2)} TPS`:'');
  $('splits').innerHTML=splitsHTML(s);
+ setTimeout(supportMilestone,800);
  renderAll();renderPhase();
  setTimeout(()=>{if(phase==='done')newScramble();},connected?600:0);}
 
@@ -1127,6 +1142,7 @@ $('evFDel').onclick=e=>{if(!editId)return;
  const id=editId;cfg.custom=customs().filter(x=>x.id!==id);store.set('sct.cfg',cfg);try{localStorage.removeItem(evKey(id));}catch(_){}
  closeEvForm();if(id===curEvId){curEvId='333';cfg.ev='333';store.set('sct.cfg',cfg);solves=store.get(evKey('333'),[]);lastSolve=null;$('evName').textContent=EV['333'].n;layoutCube();newScramble();renderAll();renderPhase();}
  renderEvSheet();toast('削除しました');};
+$('supportClose').onclick=()=>{$('supportNote').style.display='none';fitPad();};
 $('btnEv').onclick=()=>{renderEvSheet();$('evSheet').style.display='flex';};
 $('evClose').onclick=()=>{$('evSheet').style.display='none';closeEvForm();};
 $('evSheet').addEventListener('click',e=>{if(e.target===$('evSheet')){$('evSheet').style.display='none';closeEvForm();return;}
