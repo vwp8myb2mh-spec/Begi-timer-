@@ -70,7 +70,8 @@ body.g5 #btnSupport .t{display:none}
 #btnSupport svg{width:16px;height:16px;fill:var(--acc);stroke:none}
 button.icon{width:42px;padding:0;display:grid;place-items:center}
 button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#tabs{position:sticky;top:0;z-index:7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);padding:4px 0 8px}
+#tabs{position:sticky;top:0;z-index:7;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);padding:4px 0 8px}
+@media(max-width:430px){#tabs button{flex-direction:column;gap:1px;font-size:11.5px;min-height:44px;padding:3px 2px}#tabs button svg{width:18px;height:18px}}
 #tabs button{border:1px solid var(--line);background:var(--card);font-size:14px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 6px}
 #tabs button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
@@ -79,6 +80,7 @@ button.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-widt
   <button data-v="vTimer" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>タイマー</button>
   <button data-v="vList"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>記録</button>
   <button data-v="vStats"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16l4-5 4 3 5-7"/></svg>統計</button>
+  <button data-v="vAlg"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h4"/></svg>手順</button>
 </nav>
 
 <style>
@@ -225,6 +227,83 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
   <h2>段階ごとの平均(直近50回・スマートキューブ)</h2>
   <div id="stageAvg" class="bars"></div>
 </main>
+<style>
+#vAlg .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:2px 0 10px}
+#vAlg .seg button{border:0;background:none;min-height:36px;font-weight:700;font-size:15px;color:var(--mut)}
+#vAlg .seg button.on{background:var(--ink);color:var(--bg)}
+#aProg{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut);margin-bottom:8px}
+#aProg .pb{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden;display:flex}
+#aProg .pb i{display:block;height:100%}
+#aBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+#aBar .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--mut);min-height:32px}
+#aBar .chip.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+#aPractice{margin-left:auto;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+#aList h3{font-size:13px;color:var(--mut);font-weight:600;margin:14px 2px 6px}
+#aList .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ac{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.ac svg{width:78px;height:78px}
+.ac b{font-size:12px}
+.ac code{font:11px/1.35 ui-monospace,Menlo,monospace;color:var(--mut);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ac .dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--line)}
+.ac .dot.s1{background:var(--warn)}.ac .dot.s2{background:var(--ok)}
+.ac.s2{opacity:.72}
+#aDet,#aPr{position:fixed;inset:0;background:var(--bg);z-index:9;display:none;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+#aDet .in,#aPr .in{max-width:560px;margin:0 auto}
+.aTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.aTop h2{margin:0;font-size:20px}
+.aBig{display:block;width:min(64vw,250px);height:min(64vw,250px);margin:10px auto 6px}
+.aAlg{font:700 calc(19px*var(--ss,1))/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center;overflow-wrap:anywhere}
+.aSub{font-size:12px;color:var(--mut);margin:12px 2px 4px}
+.aSetup{font:14px/1.5 ui-monospace,Menlo,monospace;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
+.aStat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.aStat button{min-height:44px;font-weight:600}
+.aStat button.on.s0{background:var(--ink);color:var(--bg)}
+.aStat button.on.s1{background:var(--warn);border-color:var(--warn);color:#111}
+.aStat button.on.s2{background:var(--ok);border-color:var(--ok);color:#fff}
+.aNav{display:flex;gap:8px;margin-top:12px}.aNav button{flex:1;min-height:42px}
+.aMine{font-size:12px;color:var(--acc);font-weight:700;margin-left:6px}
+#prCount{font-size:13px;color:var(--mut)}
+#prAns{min-height:56px;display:flex;align-items:center;justify-content:center}
+#prAns .hid{color:var(--mut);font-weight:500;font-size:15px;font-family:inherit}
+#prBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#prBtns button{min-height:52px;font-size:16px;font-weight:700}
+#prShow{grid-column:1/-1;background:var(--acc);border-color:var(--acc);color:#fff}
+#prNo{background:var(--card)}#prYes{background:var(--ok);border-color:var(--ok);color:#fff}
+#prPool{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#prPool .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--mut);min-height:32px}
+#prPool .chip.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+</style>
+<main id="vAlg" class="view">
+  <div class="seg" id="aSets"><button data-s="F2L">F2L</button><button data-s="OLL">OLL</button><button data-s="PLL">PLL</button></div>
+  <div id="aProg"></div>
+  <div id="aBar">
+    <button class="chip" data-f="all">すべて</button><button class="chip" data-f="0">未習得</button><button class="chip" data-f="1">練習中</button><button class="chip" data-f="2">習得済み</button>
+    <button id="aPractice">練習する</button>
+  </div>
+  <div id="aList"></div>
+  <p class="empty" style="margin-top:14px;font-size:12px">図は U(上)=黄・F(前)=緑。F2L は右前のスロットに入れる形です。手順は J Perm(jperm.net)の定番手順を中心に、すべてこのアプリ内で正しく揃うことを確認しています。</p>
+</main>
+<div id="aDet"><div class="in">
+  <div class="aTop"><h2 id="adName"></h2><button id="adClose">閉じる</button></div>
+  <div id="adGroup" style="color:var(--mut);font-size:13px;margin-top:2px"></div>
+  <div id="adSvg"></div>
+  <div class="aAlg" id="adAlg"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button id="adEdit" style="flex:1">自分の手順に変える</button><button id="adReset" style="flex:1;display:none">標準に戻す</button></div>
+  <div class="aSub">セットアップ(揃ったキューブを 上=黄・前=緑 で持って回すと、この形になります)</div>
+  <div class="aSetup" id="adSetup"></div>
+  <div class="aSub">状態</div>
+  <div class="aStat" id="adStat"><button class="s0" data-st="0">未習得</button><button class="s1" data-st="1">練習中</button><button class="s2" data-st="2">習得済み</button></div>
+  <div class="aNav"><button id="adPrev">‹ 前へ</button><button id="adNext">次へ ›</button></div>
+</div></div>
+<div id="aPr"><div class="in">
+  <div class="aTop"><h2 id="prTitle">練習</h2><button id="prClose">終了</button></div>
+  <div id="prPool"><button class="chip" data-p="todo">未習得+練習中</button><button class="chip" data-p="1">練習中だけ</button><button class="chip" data-p="all">すべて</button></div>
+  <div id="prCount" style="margin-top:8px"></div>
+  <div id="prSvg"></div>
+  <div class="aAlg" id="prAns"></div>
+  <div id="prBtns"><button id="prShow">答えを見る</button><button id="prNo" style="display:none">まだ</button><button id="prYes" style="display:none">覚えた</button></div>
+</div></div>
+
 
 <style>
 #detail{position:fixed;inset:0;background:var(--bg);z-index:9;display:none;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
@@ -1444,6 +1523,116 @@ if(!navigator.bluetooth&&cfg.mode!=='manual')setStatus('このブラウザは Bl
 newScramble();renderNet();renderAll();
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window.self)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
 }
+</script>
+<script>
+/* ---- 手順 (algorithm trainer) ---- */
+(()=>{const C=window.Core,$=id=>document.getElementById(id);
+const DATA={"OLL":[{"id":"o1","n":"OLL 1","g":"ドット","a":"R U2 R2 F R F' U2 R' F R F'","s":"542502111000111111205222222333333333000444444404555555","u":"F R' F' R U2 F R' F' R2 U2 R'"},{"id":"o2","n":"OLL 2","g":"ドット","a":"r U r' U2 r U2 R' U2 R U' r'","s":"144502515002111111104222222333333333200444444000555555","u":"r U R' U2 R U2 r' U2 r U' r'"},{"id":"o3","n":"OLL 3","g":"ドット","a":"r' R2 U R' U r U2 r' U M'","s":"214502045100111111100222222333333333402444444500555555","u":"M U' r U2 r' U' R U' R2 r"},{"id":"o4","n":"OLL 4","g":"ドット","a":"M U' r U2 r' U' R U' R' M'","s":"142205510201111111004222222333333333004444444005555555","u":"M R U R' U r U2 r' U M'"},{"id":"o5","n":"OLL 5","g":"スクエア","a":"l' U2 L U L' U l","s":"002002544500111111100222222333333333110444444452555555","u":"l' U' L U' L' U2 l"},{"id":"o6","n":"OLL 6","g":"スクエア","a":"r U2 R' U' R U' r'","s":"200200115044111111004222222333333333005444444251555555","u":"r U R' U R U2 r'"},{"id":"o7","n":"OLL 7","g":"小さい稲妻","a":"r U R' U R U2 r'","s":"102002044500111111500222222333333333211444444450555555","u":"r U2 R' U' R U' r'"},{"id":"o8","n":"OLL 8","g":"小さい稲妻","a":"l' U' L U' L' U2 l","s":"204200110442111111005222222333333333005444444051555555","u":"l' U2 L U L' U l"},{"id":"o9","n":"OLL 9","g":"魚","a":"R U R' U' R' F R2 U R' U' F'","s":"201002550205111111004222222333333333044444444011555555","u":"F U R U' R2 F' R U R U' R'"},{"id":"o10","n":"OLL 10","g":"魚","a":"R U R' U R' F R F' R U2 R'","s":"550001102405111111220222222333333333140444444400555555","u":"R U2 R' F R' F' R U' R U' R'"},{"id":"o11","n":"OLL 11","g":"小さい稲妻","a":"r U R' U R' F R F' R U2 r'","s":"500001122405111111200222222333333333140444444450555555","u":"r U2 R' F R' F' R U' R U' r'"},{"id":"o12","n":"OLL 12","g":"小さい稲妻","a":"M' R' U' R U' R' U2 R U' R r'","s":"002200544011111111002222222333333333504444444051555555","u":"r R' U R' U2 R U R' U R M"},{"id":"o13","n":"OLL 13","g":"ナイト","a":"F U R U' R2 F' R U R U' R'","s":"225000014550111111100222222333333333442444444100555555","u":"R U R' U' R' F R2 U R' U' F'"},{"id":"o14","n":"OLL 14","g":"ナイト","a":"R' F R U R' F' R F U' F'","s":"124000510152111111002222222333333333044444444005555555","u":"F U F' R' F R U' R' F' R"},{"id":"o15","n":"OLL 15","g":"ナイト","a":"l' U' l L' U' L U l' U l","s":"022000544510111111100222222333333333150444444402555555","u":"l' U' l U' L' U L l' U l"},{"id":"o16","n":"OLL 16","g":"ナイト","a":"r U r' R U R' U' r U' r'","s":"220000115054111111004222222333333333045444444201555555","u":"r U r' U R U' R' r U' r'"},{"id":"o17","n":"OLL 17","g":"ドット","a":"F R' F' R2 r' U R U' R' U' M'","s":"011502440500111111001222222333333333402444444205555555","u":"M U R U R' U' r R2 F R F'"},{"id":"o18","n":"OLL 18","g":"ドット","a":"r U R' U R U2 r2 U' R U' R' U2 r","s":"040502411201111111000222222333333333402444444505555555","u":"r' U2 R U R' U r2 U2 R' U' R U' r'"},{"id":"o19","n":"OLL 19","g":"ドット","a":"r' R U R U R' U' M' R' F R F'","s":"040205211002111111405222222333333333400444444105555555","u":"F R' F' R M U R U' R' U' R' r"},{"id":"o20","n":"OLL 20","g":"ドット","a":"r U R' U' M2 U R U' R' U' M'","s":"010502040505111111101222222333333333202444444404555555","u":"M U R U R' U' M2 U R U' r'"},{"id":"o21","n":"OLL 21","g":"十字","a":"R U2 R' U' R U R' U' R U' R'","s":"401000401255111111020222222333333333512444444040555555","u":"R U R' U R U' R' U R U2 R'"},{"id":"o22","n":"OLL 22","g":"十字","a":"R U2 R2 U' R2 U' R2 U2 R","s":"204000504512111111150222222333333333020444444041555555","u":"R' U2 R2 U R2 U R2 U2 R'"},{"id":"o23","n":"OLL 23","g":"十字","a":"R2 D' R U2 R' D R U2 R","s":"105000000514111111221222222333333333244444444050555555","u":"R' U2 R' D' R U2 R' D R2"},{"id":"o24","n":"OLL 24","g":"十字","a":"r U R' U' r' F R F'","s":"200000100115111111022222222333333333445444444450555555","u":"F R' F' r U R U' r'"},{"id":"o25","n":"OLL 25","g":"十字","a":"F' r U R' U' r' F R","s":"200000005115111111220222222333333333044444444451555555","u":"R' F' r U R U' r' F"},{"id":"o26","n":"OLL 26","g":"十字","a":"R U2 R' U' R U' R'","s":"200000105044111111024222222333333333055444444211555555","u":"R U R' U R U2 R'"},{"id":"o27","n":"OLL 27","g":"十字","a":"R U R' U R U2 R'","s":"102000004550111111520222222333333333211444444440555555","u":"R U2 R' U' R U' R'"},{"id":"o28","n":"OLL 28","g":"コーナー済み","a":"r U R' U' r' R U R U' R'","s":"000002050101111111202222222333333333444444444515555555","u":"R U R' U' R' r U R U' r'"},{"id":"o29","n":"OLL 29","g":"オークワード","a":"R U R' U' R U' R' F' U' F R U R'","s":"100002110205111111004222222333333333245444444450555555","u":"R U' R' F' U F R U R' U R U' R'"},{"id":"o30","n":"OLL 30","g":"オークワード","a":"F R' F R2 U' R' U' R U R' F2","s":"404002050500111111101222222333333333012444444542555555","u":"F2 R U' R' U R U R2 F' R F'"},{"id":"o31","n":"OLL 31","g":"P字","a":"R' U' F U R U' R' F' R","s":"500500420115111111002222222333333333102444444440555555","u":"R' F R U R' U' F' U R"},{"id":"o32","n":"OLL 32","g":"P字","a":"L U F' U' L' U L F L'","s":"005005021204111111200222222333333333544444444011555555","u":"L F' L' U' L U F U' L'"},{"id":"o33","n":"OLL 33","g":"T字","a":"R U R' U' R' F R F'","s":"220000110155111111002222222333333333445444444400555555","u":"F R' F' R U R U' R'"},{"id":"o34","n":"OLL 34","g":"C字","a":"R U R2 U' R' F R U R U' F'","s":"122000010150111111402222222333333333045444444405555555","u":"F U R' U' R' F' R U R2 U' R'"},{"id":"o35","n":"OLL 35","g":"魚","a":"R U2 R2 F R F' R U2 R'","s":"011500500540111111021222222333333333204444444204555555","u":"R U2 R' F R' F' R2 U2 R'"},{"id":"o36","n":"OLL 36","g":"W字","a":"L' U' L U' L' U L U L F' L' F","s":"004200140552111111201222222333333333400444444015555555","u":"F' L F L' U' L' U' L U L' U L"},{"id":"o37","n":"OLL 37","g":"魚","a":"F R' F' R U R U' R'","s":"002002550100111111002222222333333333544444444411555555","u":"R U R' U' R' F R F'"},{"id":"o38","n":"OLL 38","g":"W字","a":"R U R' U R U' R' U' R' F R F'","s":"100002014001111111402222222333333333255444444540555555","u":"F R' F' R U R U R' U' R U' R'"},{"id":"o39","n":"OLL 39","g":"大きい稲妻","a":"L F' L' U' L U F U' L'","s":"510000022055111111201222222333333333144444444400555555","u":"L U F' U' L' U L F L'"},{"id":"o40","n":"OLL 40","g":"大きい稲妻","a":"R' F R U R' U' F' U R","s":"045000220114111111402222222333333333550444444001555555","u":"R' U' F U R U' R' F' R"},{"id":"o41","n":"OLL 41","g":"オークワード","a":"R U R' U R U2 R' F R U R' U' F'","s":"202002010501111111401222222333333333455444444040555555","u":"F U R U' R' F' R U2 R' U' R U' R'"},{"id":"o42","n":"OLL 42","g":"オークワード","a":"R' U' R U' R' U2 R F R U R' U' F'","s":"020001505102111111040222222333333333254444444104555555","u":"F U R U' R' F' R' U2 R U R' U R"},{"id":"o43","n":"OLL 43","g":"P字","a":"F' U' L' U L F","s":"100200150215111111204222222333333333000444444445555555","u":"F' L' U' L U F"},{"id":"o44","n":"OLL 44","g":"P字","a":"F U R U' R' F'","s":"004002054000111111102222222333333333542444444511555555","u":"F R U R' U' F'"},{"id":"o45","n":"OLL 45","g":"T字","a":"F R U R' U' F'","s":"120000110255111111204222222333333333040444444405555555","u":"F U R U' R' F'"},{"id":"o46","n":"OLL 46","g":"C字","a":"R' U' R' F R F' U R","s":"004204004000111111112222222333333333502444444551555555","u":"R' U' F R' F' R U R"},{"id":"o47","n":"OLL 47","g":"L字","a":"R' U' R' F R F' R' F R F' U R","s":"405100442020111111001222222333333333502444444150555555","u":"R' U' F R' F' R F R' F' R U R"},{"id":"o48","n":"OLL 48","g":"L字","a":"F R U R' U' R U R' U' F'","s":"501002251205111111400222222333333333040444444014555555","u":"F U R U' R' U R U' R' F'"},{"id":"o49","n":"OLL 49","g":"L字","a":"r U' r2 U r2 U r2 U' r","s":"204500544512111111100222222333333333000444444021555555","u":"r' U r2 U' r2 U' r2 U r'"},{"id":"o50","n":"OLL 50","g":"L字","a":"r' U r2 U' r2 U' r2 U r'","s":"244200504512111111150222222333333333000444444001555555","u":"r U' r2 U r2 U r2 U' r"},{"id":"o51","n":"OLL 51","g":"I字","a":"F U R U' R' U R U' R' F'","s":"425000412050111111001222222333333333542444444100555555","u":"F R U R' U' R U R' U' F'"},{"id":"o52","n":"OLL 52","g":"I字","a":"R U R' U R U' B U' B' R'","s":"504401204000111111022222222333333333101444444550555555","u":"R B U B' U R' U' R U' R'"},{"id":"o53","n":"OLL 53","g":"L字","a":"l' U2 L U L' U' L U L' U l","s":"401200411245111111000222222333333333502444444050555555","u":"l' U' L U' L' U L U' L' U2 l"},{"id":"o54","n":"OLL 54","g":"L字","a":"r U2 R' U' R U R' U' R U' r'","s":"401002441205111111000222222333333333512444444050555555","u":"r U R' U R U' R' U R U2 r'"},{"id":"o55","n":"OLL 55","g":"I字","a":"R' F R U R U' R2 F' R2 U' R' U R U R'","s":"225000215144111111000222222333333333451444444000555555","u":"R U' R' U' R U R2 F R2 U R' U' R' F' R"},{"id":"o56","n":"OLL 56","g":"I字","a":"r' U' r U' R' U R U' R' U R r' U r","s":"515000252020111111401222222333333333040444444104555555","u":"r' U' r R' U' R U R' U' R U r' U r"},{"id":"o57","n":"OLL 57","g":"コーナー済み","a":"R U R' U' M' U R U' r'","s":"020000010151111111202222222333333333444444444505555555","u":"r U R' U' M U R U' R'"}],"PLL":[{"id":"pAa","n":"Aa perm","g":"隣のコーナー交換","a":"x L2 D2 L' U' L D2 L' U L'","s":"000000000114111111422222222333333333545444444251555555","u":"L F' L B2 L' F L B2 L2"},{"id":"pAb","n":"Ab perm","g":"隣のコーナー交換","a":"x' L2 D2 L U L' D2 L U' L","s":"000000000411111111125222222333333333242444444554555555","u":"L' B L' F2 L B' L' F2 L2"},{"id":"pF","n":"F perm","g":"隣のコーナー交換","a":"R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R","s":"000000000512111111251222222333333333444444444125555555","u":"R' U' R U' R' U R U R2 F' R U R U' R' F U R"},{"id":"pGa","n":"Ga perm","g":"隣のコーナー交換","a":"R2 U R' U R' U' R U' R2 U' D R' U R D'","s":"000000000542111111211222222333333333454444444125555555","u":"D R' U' R D' U R2 U R' U R U' R U' R2"},{"id":"pGb","n":"Gb perm","g":"隣のコーナー交換","a":"R' U' R U D' R2 U R' U R U' R U' R2 D","s":"000000000522111111251222222333333333414444444145555555","u":"D' R2 U R' U R' U' R U' R2 D U' R' U R"},{"id":"pGc","n":"Gc perm","g":"隣のコーナー交換","a":"R2 U' R U' R U R' U R2 U D' R U' R' D","s":"000000000542111111251222222333333333424444444115555555","u":"D' R U R' D U' R2 U' R U' R' U R' U R2"},{"id":"pGd","n":"Gd perm","g":"隣のコーナー交換","a":"R U R' U' D R2 U' R U' R' U R' U R2 D'","s":"000000000552111111241222222333333333414444444125555555","u":"D R2 U' R U' R U R' U R2 D' U R U' R'"},{"id":"pJa","n":"Ja perm","g":"隣のコーナー交換","a":"x R2 F R F' R U2 r' U r U2","s":"000000000552111111221222222333333333444444444115555555","u":"F2 r' F' r F2 R' D R' D' R2"},{"id":"pJb","n":"Jb perm","g":"隣のコーナー交換","a":"R U R' F' R U R' U' R' F R2 U' R'","s":"000000000144111111422222222333333333555444444211555555","u":"R U R2 F' R U R U' R' F R U' R'"},{"id":"pRa","n":"Ra perm","g":"隣のコーナー交換","a":"R U' R' U' R U R D R' U' R D' R' U2 R'","s":"000000000124111111442222222333333333515444444251555555","u":"R U2 R D R' U R D' R' U' R' U R U R'"},{"id":"pRb","n":"Rb perm","g":"隣のコーナー交換","a":"R2 F R U R U' R' F' R U2 R' U2 R","s":"000000000451111111125222222333333333212444444544555555","u":"R' U2 R U2 R' F R U R' U' R' F' R2"},{"id":"pT","n":"T perm","g":"隣のコーナー交換","a":"R U R' U' R' F R2 U' R' U' R U R' F'","s":"000000000542111111221222222333333333414444444155555555","u":"F R U' R' U R U R2 F' R U R U' R'"},{"id":"pE","n":"E perm","g":"対角のコーナー交換","a":"x' L' U L D' L' U' L D L' U' L D' L' U L D","s":"000000000512111111421222222333333333245444444154555555","u":"F' L' B' L F L' B L F' L' B L F L' B' L"},{"id":"pNa","n":"Na perm","g":"対角のコーナー交換","a":"R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'","s":"000000000144111111522222222333333333411444444255555555","u":"R U R' U2 R U R2 F' R U R U' R' F R U' R' U' R U' R'"},{"id":"pNb","n":"Nb perm","g":"対角のコーナー交換","a":"R' U R U' R' F' U' F R U R' F R' F' R U' R","s":"000000000441111111225222222333333333114444444552555555","u":"R' U R' F R F' R U' R' F' U F R U R' U' R"},{"id":"pV","n":"V perm","g":"対角のコーナー交換","a":"R' U R' U' y R' F' R2 U' R' U R' F R F","s":"000000000451111111225222222333333333144444444512555555","u":"R' B' R' B U' B U B2 R B U R U' R"},{"id":"pY","n":"Y perm","g":"対角のコーナー交換","a":"F R U' R' U' R U R' F' R U R' U' R' F R F'","s":"000000000411111111225222222333333333154444444542555555","u":"F R' F' R U R U' R' F R U' R' U R U R' F'"},{"id":"pH","n":"H perm","g":"エッジのみ","a":"M2 U M2 U2 M2 U M2","s":"000000000141111111252222222333333333414444444525555555","u":"M2 U' M2 U2 M2 U' M2"},{"id":"pUa","n":"Ua perm","g":"エッジのみ","a":"M2 U M U2 M' U M2","s":"000000000141111111212222222333333333424444444555555555","u":"M2 U' M U2 M' U' M2"},{"id":"pUb","n":"Ub perm","g":"エッジのみ","a":"M2 U' M U2 M' U' M2","s":"000000000121111111242222222333333333414444444555555555","u":"M2 U M U2 M' U M2"},{"id":"pZ","n":"Z perm","g":"エッジのみ","a":"M' U M2 U M2 U M' U2 M2","s":"000000000212111111454222222333333333545444444121555555","u":"M2 U2 M U' M2 U' M2 U' M"}],"F2L":[{"id":"f1","n":"F2L 1","g":"白が上向き","a":"R U2 R' U' R U R'","s":"002002103211411411051220220335333333225444444014555555","u":"R U' R' U R U2 R'"},{"id":"f2","n":"F2L 2","g":"白が上向き","a":"F' U2 F U F' U' F","s":"002000113240011011221225225334333333520444444411555555","u":"F' U F U' F' U2 F"},{"id":"f3","n":"F2L 3","g":"白が上向き","a":"U' F' U2 F2 R' F' R","s":"521101003200011011241225225334333333124444444200555555","u":"R' F R F2 U2 F U"},{"id":"f4","n":"F2L 4","g":"白が上向き","a":"U2 R U R' F' U' F","s":"011000013240211211401220220334333333555444444221555555","u":"F' U F R U' R' U2"},{"id":"f5","n":"F2L 5","g":"白が上向き","a":"U R U2 R' U R U' R'","s":"422000203210411511051220220331333333521444444410555555","u":"R U R' U' R U2 R' U'"},{"id":"f6","n":"F2L 6","g":"白が上向き","a":"U2 R U R' U R U' R'","s":"000200403211211211551220220334333333110444444542555555","u":"R U R' U' R U' R' U2"},{"id":"f7","n":"F2L 7","g":"白が上向き","a":"U2 R2 U2 R' U' R U' R2","s":"201000023250411011511220225334333333411444444220555555","u":"R2 U R' U R U2 R2 U2"},{"id":"f8","n":"F2L 8","g":"白が上向き","a":"F U R U' R' F' R U' R'","s":"002001443220511011501220222331333333520444444411555555","u":"R U R' F R U R' U' F'"},{"id":"f9","n":"F2L 9","g":"白が横向き","a":"F' U' F","s":"100100002155011011223221221335333333224444444440555555","u":"F' U F"},{"id":"f10","n":"F2L 10","g":"白が横向き","a":"R U R'","s":"220000001311211211442220220334333333055444444511555555","u":"R U' R'"},{"id":"f11","n":"F2L 11","g":"白が横向き","a":"U R U' R'","s":"004002002110511011223220222331333333544444444511555555","u":"R U R' U'"},{"id":"f12","n":"F2L 12","g":"白が横向き","a":"U' F' U F","s":"000000511311011111022224220332333333224444444554555555","u":"F' U' F U"},{"id":"f13","n":"F2L 13","g":"白が横向き","a":"R2 U2 F R2 F' U2 R2","s":"410000401341011011522225222331333333010444444522555555","u":"R2 U2 F R2 F' U2 R2"},{"id":"f14","n":"F2L 14","g":"白が横向き","a":"R U' R' U2 F' U' F","s":"000001111324211111002220220332333333445444444255555555","u":"F' U F U2 R U R'"},{"id":"f15","n":"F2L 15","g":"白が横向き","a":"R' U2 R2 U R2 U R","s":"001000521310411411112220220335333333220444444254555555","u":"R' U' R2 U' R2 U2 R"},{"id":"f16","n":"F2L 16","g":"白が横向き","a":"F' U F U2 R U R'","s":"002002022100011011513221222331333333441444444455555555","u":"R U' R' U2 F' U' F"},{"id":"f17","n":"F2L 17","g":"白が横向き","a":"U' R U R' U2 R U' R'","s":"424000002152411511123220220331333333512444444010555555","u":"R U R' U2 R U' R' U"},{"id":"f18","n":"F2L 18","g":"白が横向き","a":"U F' U' F U2 F' U F","s":"500100501312011011142225224332333333020444444124555555","u":"F' U' F U2 F' U F U'"},{"id":"f19","n":"F2L 19","g":"白が横向き","a":"U' R U2 R' U2 R U' R'","s":"402200502141111511123220224330333333010444444052555555","u":"R U R' U2 R U2 R' U"},{"id":"f20","n":"F2L 20","g":"白が横向き","a":"U' F' U F U' F' U' F","s":"211000400540011411011222220335333333152444444223555555","u":"F' U F U F' U' F U"},{"id":"f21","n":"F2L 21","g":"白が横向き","a":"U' R U R' U R U R'","s":"005200201324511011442220222331333333510444444011555555","u":"R U' R' U' R U' R' U"},{"id":"f22","n":"F2L 22","g":"白が横向き","a":"U' R U' R' U R U R'","s":"002002501311111011142220225334333333220444444054555555","u":"R U' R' U' R U R' U"},{"id":"f23","n":"F2L 23","g":"白が横向き","a":"U' R U2 R' U F' U' F","s":"411001202125411411023220220335333333051444444002555555","u":"F' U F U' R U2 R' U"},{"id":"f24","n":"F2L 24","g":"白が横向き","a":"U R U R' U2 F' U' F","s":"010100002151411411123220220335333333202444444524555555","u":"F' U F U2 R U' R' U'"},{"id":"f25","n":"F2L 25","g":"エッジがスロット","a":"R U' R' F' U2 F","s":"001000553240211111001221225330333333224444444214555555","u":"F' U2 F R U R'"},{"id":"f26","n":"F2L 26","g":"エッジがスロット","a":"R2 U R2 U R2 U2 R2","s":"000000003252111511521222224330333333211444444144555555","u":"R2 U2 R2 U' R2 U' R2"},{"id":"f27","n":"F2L 27","g":"エッジがスロット","a":"U' R U2 R' U R U R'","s":"500000001354111511142222220331333333012444444224555555","u":"R U' R' U' R U2 R' U"},{"id":"f28","n":"F2L 28","g":"エッジがスロット","a":"U' R U' R' U' R U2 R'","s":"002000002150111011123222221335333333442444444415555555","u":"R U2 R' U R U R' U"},{"id":"f29","n":"F2L 29","g":"エッジがスロット","a":"U F' U' F U' R U R'","s":"000000521314211211102221221330333333440444444255555555","u":"R U' R' U F' U F U'"},{"id":"f30","n":"F2L 30","g":"エッジがスロット","a":"U2 R U R' U2 F' U2 F","s":"001000052125211211203221221330333333414444444045555555","u":"F' U2 F U2 R U' R' U2"},{"id":"f31","n":"F2L 31","g":"コーナーがスロット","a":"R U2 R' F' U2 F","s":"501500512440111311120220221332333333000444444224555555","u":"F' U2 F R U2 R'"},{"id":"f32","n":"F2L 32","g":"コーナーがスロット","a":"R U' R' U' F' U F","s":"500100042411511111100220222333333333022444444524555555","u":"F' U' F U R U R'"},{"id":"f33","n":"F2L 33","g":"コーナーがスロット","a":"R U' R' U R U' R'","s":"004002205110111211050220223331333333221444444544555555","u":"R U R' U' R U R'"},{"id":"f34","n":"F2L 34","g":"コーナーがスロット","a":"U2 R U' R' F' U' F","s":"211000010225411211424220223331333333055444444001555555","u":"F' U F R U R' U2"},{"id":"f35","n":"F2L 35","g":"コーナーがスロット","a":"U F' U F R U R'","s":"221000020440011311515225221332333333411444444200555555","u":"R U' R' F' U' F U'"},{"id":"f36","n":"F2L 36","g":"コーナーがスロット","a":"U' R' F R F' R U R'","s":"102102005011011111224224222333333333004444444055555555","u":"R U' R' F R' F' R U"},{"id":"f37","n":"F2L 37","g":"両方スロット","a":"R2 U2 R' U' R U' R' U2 R'","s":"500000400111111211052222223331333333022444444544555555","u":"R U2 R U R' U R U2 R2"},{"id":"f38","n":"F2L 38","g":"両方スロット","a":"R U2 R U R' U R U2 R2","s":"400000200111111311442222221332333333550444444520555555","u":"R2 U2 R' U' R U' R' U2 R'"},{"id":"f39","n":"F2L 39","g":"両方スロット","a":"R U F R U R' U' F' R'","s":"000200102411211311240221221332333333400444444555555555","u":"R F U R U' R' F' U' R'"},{"id":"f40","n":"F2L 40","g":"両方スロット","a":"R2 U2 F R2 F' U2 R' U R'","s":"520000002451211111140221222333333333012444444504555555","u":"R U' R U2 F R2 F' U2 R2"},{"id":"f41","n":"F2L 41","g":"両方スロット","a":"R F U R U' R' F' U' R'","s":"000000244011211211002221223331333333421444444555555555","u":"R U F R U R' U' F' R'"}]};
+const ST=C.ST,SOLVED=C.solvedState(),K=(p,n)=>p.join()+'|'+n.join(),IDX={};ST.forEach((t,i)=>IDX[K(t.p,t.n)]=i);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const rot=(a,v)=>{const c=crs(a,v),d=dot(a,v);return[0,1,2].map(k=>-c[k]+a[k]*d);};
+const AXV={U:[0,1,0],D:[0,-1,0],R:[1,0,0],L:[-1,0,0],F:[0,0,1],B:[0,0,-1]};
+const SP={M:['L',[0]],E:['D',[0]],S:['F',[0]],x:['R',[-1,0,1]],y:['U',[-1,0,1]],z:['F',[-1,0,1]]};
+const tok=a=>a.replace(/[’‘`]/g,"'").replace(/\(|\)/g,' ').trim().split(/\s+/).filter(Boolean);
+function mv(s,m){const w=/w/.test(m);m=m.replace('w','');let f=m[0];if(w)f=f.toLowerCase();let sp=SP[f];
+ if(!sp){if('URFDLB'.includes(f))sp=[f,[1]];else if('urfdlb'.includes(f))sp=[f.toUpperCase(),[0,1]];else throw new Error('記号「'+m+'」が読めません');}
+ if(!/^.(2|'|2'|)$/.test(m))throw new Error('記号「'+m+'」が読めません');
+ const a=AXV[sp[0]],q=m.includes("'")?(m.includes('2')?2:3):m.includes('2')?2:1;
+ for(let k=0;k<q;k++){const n=s.slice();ST.forEach((t,i)=>{if(sp[1].includes(dot(t.p,a)))n[IDX[K(rot(a,t.p),rot(a,t.n))]]=s[i];});s=n;}return s;}
+const run=(s,a)=>{for(const m of tok(a))s=mv(s,m);return s;};
+const CEN=[4,13,22,31,40,49];
+const norm=s=>{for(const r of C.ROTS){const m=r.map(j=>s[j]);if(CEN.every((c,k)=>m[c]===k))return m;}return s;};
+const isUL=i=>ST[i].p[1]===1;
+const f2lOK=s=>ST.every((t,i)=>isUL(i)||s[i]===SOLVED[i]);
+const eqS=(a,b)=>a.every((x,i)=>x===b[i]);
+// does alg solve this case (allowing a turn of U before)? returns prefix or null
+function check(set,st,alg){const pre=['',"U ","U2 ","U' "];
+ for(const p of pre){let r;try{r=norm(run(st,p+alg));}catch(e){throw e;}
+  let ok;if(set==='F2L')ok=f2lOK(r);else if(set==='OLL')ok=f2lOK(r)&&ST.every((t,i)=>t.n[1]!==1||r[i]===0);
+  else{ok=false;let t=r;for(let k=0;k<4;k++){if(eqS(t,SOLVED))ok=true;t=mv(t,'U');}}
+  if(ok)return p;}return null;}
+// ---- drawing ----
+const COL=['#ffd500','#ff8a00','#1fb34f','#ffffff','#e8262a','#1e6fe0'],GRY='#7d8590';
+const cub={};ST.forEach((t,i)=>{const k=t.p.join();(cub[k]=cub[k]||[]).push(i);});
+const setAt=(s,k)=>cub[k].map(i=>s[i]).sort().join();
+function topSVG(s,set){const r=[];const R=(x,y,w,h,c)=>r.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w}" height="${h}" rx=".12" fill="${c}" stroke="rgba(0,0,0,.35)" stroke-width=".035"/>`);
+ const col=i=>set==='OLL'?(s[i]===0?COL[0]:GRY):COL[s[i]];
+ r.push('<rect x="-1.62" y="-1.62" width="3.24" height="3.24" rx=".22" fill="#20252c"/>');
+ ST.forEach((t,i)=>{if(!isUL(i))return;const[x,,z]=t.p,n=t.n;
+  if(n[1]===1)R(x-.46,z-.46,.92,.92,col(i));else if(n[2]===-1)R(x-.44,-1.98,.88,.3,col(i));else if(n[2]===1)R(x-.44,1.68,.88,.3,col(i));
+  else if(n[0]===-1)R(-1.98,z-.44,.3,.88,col(i));else if(n[0]===1)R(1.68,z-.44,.3,.88,col(i));});
+ if(set==='PLL'){// arrows: piece at X goes to its home Y
+  let ar=null;for(const auf of ['','U','U2',"U'"]){const T=auf?run(SOLVED,auf):SOLVED;const home={};Object.keys(cub).forEach(k=>{home[cub[k].map(i=>T[i]).join()]=k;});const a=[];
+   Object.keys(cub).forEach(k=>{const p=k.split(',').map(Number);if(p[1]!==1||cub[k].length<2)return;
+    // where must this piece go so that every sticker matches T: find position whose T colours equal this piece's colours in the same rotation
+    const mine=setAt(s,k);const h=Object.keys(cub).find(q=>q.split(',')[1]==='1'&&cub[q].length===cub[k].length&&setAt(T,q)===mine);
+    if(h&&h!==k){const q=h.split(',').map(Number);a.push([p[0],p[2],q[0],q[2]]);}});
+   if(!ar||a.length<ar.length)ar=a;}
+  r.push('<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111"/></marker></defs>');
+  ar.forEach(([x1,y1,x2,y2])=>{const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),sh=.18;r.push(`<line x1="${(x1+dx/L*sh).toFixed(2)}" y1="${(y1+dy/L*sh).toFixed(2)}" x2="${(x2-dx/L*sh).toFixed(2)}" y2="${(y2-dy/L*sh).toFixed(2)}" stroke="#111" stroke-width=".09" marker-end="url(#ah)"/>`);});}
+ return `<svg viewBox="-2.05 -2.05 4.1 4.1" xmlns="http://www.w3.org/2000/svg">${r.join('')}</svg>`;}
+function isoSVG(s){const P=(v)=>[((v[0]-v[2])*.866).toFixed(3),(-v[1]+(v[0]+v[2])*.5).toFixed(3)].join(',');const r=[];
+ const face=n=>(n[1]===1||n[2]===1||n[0]===1);
+ const body=[[1.5,1.5,1.5],[1.5,1.5,-1.5],[-1.5,1.5,-1.5],[-1.5,1.5,1.5]];
+ r.push(`<polygon points="${[[-1.5,1.5,-1.5],[1.5,1.5,-1.5],[1.5,-1.5,-1.5],[1.5,-1.5,1.5],[-1.5,-1.5,1.5],[-1.5,1.5,1.5]].map(P).join(' ')}" fill="#20252c" stroke="#20252c" stroke-width=".12" stroke-linejoin="round"/>`);
+ ST.forEach((t,i)=>{const n=t.n;if(!face(n))return;const c=t.p.map((v,k)=>v+n[k]*.5);
+  const ax=[0,1,2].filter(k=>!n[k]);const a=[0,0,0],b=[0,0,0];a[ax[0]]=.45;b[ax[1]]=.45;
+  const pts=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([u,v])=>P(c.map((x,k)=>x+u*a[k]+v*b[k])));
+  const gray=setAt(s,t.p.join()).split(',').includes('0');const shade=n[1]===1?1:n[2]===1?.94:.86;
+  r.push(`<polygon points="${pts.join(' ')}" fill="${gray?GRY:COL[s[i]]}" stroke="rgba(0,0,0,.35)" stroke-width=".035" stroke-linejoin="round" style="filter:brightness(${shade})"/>`);});
+ return `<svg viewBox="-2.75 -3.15 5.5 6.3" xmlns="http://www.w3.org/2000/svg">${r.join('')}</svg>`;}
+const svgOf=(set,it)=>{const s=[...it.s].map(Number);return set==='F2L'?isoSVG(s):topSVG(s,set);};
+// ---- state ----
+let ast={};try{ast=JSON.parse(localStorage.getItem('sct.algs')||'{}');}catch(e){}
+let mine={};try{mine=JSON.parse(localStorage.getItem('sct.algs.mine')||'{}');}catch(e){}
+const save=()=>{try{localStorage.setItem('sct.algs',JSON.stringify(ast));localStorage.setItem('sct.algs.mine',JSON.stringify(mine));}catch(e){}};
+const stOf=it=>ast[it.id]||0,algOf=it=>mine[it.id]||it.a;
+let set=localStorage.getItem('sct.algset')||'F2L',filt='all',detIdx=-1,detList=[];
+const svgCache={};const svgC=(set,it)=>svgCache[it.id]||(svgCache[it.id]=svgOf(set,it));
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function visible(){return DATA[set].filter(it=>filt==='all'||String(stOf(it))===filt);}
+function render(){document.querySelectorAll('#aSets button').forEach(b=>b.classList.toggle('on',b.dataset.s===set));
+ document.querySelectorAll('#aBar .chip').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
+ const all=DATA[set],n2=all.filter(it=>stOf(it)===2).length,n1=all.filter(it=>stOf(it)===1).length;
+ $('aProg').innerHTML=`<div class="pb"><i style="width:${n2/all.length*100}%;background:var(--ok)"></i><i style="width:${n1/all.length*100}%;background:var(--warn)"></i></div><span>習得 <b style="color:var(--ink)">${n2}</b>/${all.length}・練習中 ${n1}</span>`;
+ const list=visible();detList=list;let html='',g=null,open=false;
+ list.forEach((it,k)=>{if(it.g!==g){if(open)html+='</div>';g=it.g;html+=`<h3>${g}</h3><div class="g">`;open=true;}
+  html+=`<div class="ac s${stOf(it)}" data-k="${k}"><i class="dot s${stOf(it)}"></i>${svgC(set,it)}<b>${it.n}${mine[it.id]?'<span class="aMine">★</span>':''}</b><code>${esc(algOf(it))}</code></div>`;});
+ if(open)html+='</div>';$('aList').innerHTML=html||'<p class="empty" style="margin-top:12px">この条件の手順はありません。</p>';}
+$('aSets').onclick=e=>{const b=e.target.closest('button');if(!b)return;set=b.dataset.s;try{localStorage.setItem('sct.algset',set);}catch(e){}render();};
+$('aBar').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;filt=b.dataset.f;render();};
+$('aList').onclick=e=>{const c=e.target.closest('.ac');if(c)openDet(+c.dataset.k);};
+function openDet(k){detIdx=k;const it=detList[k];if(!it)return;$('aDet').style.display='block';
+ $('adName').textContent=it.n;$('adGroup').textContent=set+'・'+it.g;$('adSvg').innerHTML=svgC(set,it).replace('<svg','<svg class="aBig"');
+ $('adAlg').innerHTML=esc(algOf(it))+(mine[it.id]?'<span class="aMine">自分の手順</span>':'');$('adSetup').textContent=it.u;$('adReset').style.display=mine[it.id]?'':'none';
+ document.querySelectorAll('#adStat button').forEach(b=>b.classList.toggle('on',+b.dataset.st===stOf(it)));
+ $('adPrev').disabled=k<=0;$('adNext').disabled=k>=detList.length-1;}
+$('adClose').onclick=()=>{$('aDet').style.display='none';render();};
+$('adPrev').onclick=()=>openDet(detIdx-1);$('adNext').onclick=()=>openDet(detIdx+1);
+$('adStat').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=detList[detIdx];ast[it.id]=+b.dataset.st;save();openDet(detIdx);};
+$('adEdit').onclick=()=>{const it=detList[detIdx];const v=prompt('この形を揃える手順を入力してください(例: R U R\' U\')。正しく揃うか確認してから保存します。',algOf(it));if(v==null||!v.trim())return;
+ try{const st=[...it.s].map(Number);const p=check(set,st,v.trim());if(p==null){alert('この手順ではこの形が揃いませんでした。回転記号(x y z)や向きを確認してください。');return;}
+  mine[it.id]=(p+tok(v).join(' ')).trim();save();openDet(detIdx);}catch(err){alert(err.message);}};
+$('adReset').onclick=()=>{const it=detList[detIdx];delete mine[it.id];save();openDet(detIdx);};
+// ---- practice ----
+let pool='todo',pr=null,prN=0,prOK=0;
+function poolList(){const all=DATA[set];let l=pool==='all'?all:pool==='1'?all.filter(it=>stOf(it)===1):all.filter(it=>stOf(it)<2);return l.length?l:all;}
+function nextPr(){const l=poolList();let it;do{it=l[Math.floor(Math.random()*l.length)];}while(l.length>1&&pr&&it.id===pr.id);pr=it;
+ // show the case from a random side (AUF), so recognition is practised too
+ const auf=['','U','U2',"U'"][Math.floor(Math.random()*4)];const s=auf?norm(run([...it.s].map(Number),auf)):[...it.s].map(Number);
+ $('prSvg').innerHTML=(set==='F2L'?isoSVG(s):topSVG(s,set)).replace('<svg','<svg class="aBig"');
+ $('prAns').innerHTML='<span class="hid">どの手順か思い出してから「答えを見る」</span>';$('prShow').style.display='';$('prNo').style.display=$('prYes').style.display='none';
+ document.querySelectorAll('#prPool .chip').forEach(b=>b.classList.toggle('on',b.dataset.p===pool));
+ $('prCount').textContent=`${set}・${l.length}ケースから出題 ・ ${prN}問中 ${prOK}問 覚えてた`;}
+$('aPractice').onclick=()=>{prN=prOK=0;pr=null;$('prTitle').textContent=set+' 練習';$('aPr').style.display='block';nextPr();};
+$('prPool').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pool=b.dataset.p;nextPr();};
+$('prShow').onclick=()=>{$('prAns').innerHTML=`<div><div style="font-size:12px;color:var(--mut);font-family:inherit;font-weight:600">${pr.n}・${pr.g}</div>${esc(algOf(pr))}</div>`;$('prShow').style.display='none';$('prNo').style.display=$('prYes').style.display='';};
+$('prNo').onclick=()=>{prN++;ast[pr.id]=1;save();nextPr();};
+$('prYes').onclick=()=>{prN++;prOK++;ast[pr.id]=stOf(pr)>=1?2:1;save();nextPr();};
+$('prClose').onclick=()=>{$('aPr').style.display='none';render();};
+render();
+window.AlgTab={render,check,DATA,run,norm};
+})();
 </script>
 </body>
 </html>
