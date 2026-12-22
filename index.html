@@ -272,9 +272,20 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
 #prPool{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #prPool .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--mut);min-height:32px}
 #prPool .chip.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+#aLive{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:8px;cursor:pointer}
+#aLive code{font:700 14px ui-monospace,Menlo,monospace;width:100%}
+.lv{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}.lv.off{background:var(--line)}
+#prLive{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
+#prLive .lt{font-weight:700}#prLive .lt.ok{color:var(--ok)}#prLive .lt.ng{color:var(--warn)}
+#prLive .lt b{font:700 20px ui-monospace,Menlo,monospace;color:var(--ink)}
+#prLive .tk{font:700 18px/1.6 ui-monospace,Menlo,monospace;margin-top:4px}#prLive .tk .done{color:var(--mut);opacity:.45}
+#prLive .lh{font-size:12px;color:var(--mut);margin-top:2px}
+#prGoal{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut);margin-top:6px}
+#prGoal button{min-height:28px;padding:2px 10px;font-size:12px;border-radius:999px}#prGoal button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
 </style>
 <main id="vAlg" class="view">
   <div class="seg" id="aSets"><button data-s="F2L">F2L</button><button data-s="OLL">OLL</button><button data-s="PLL">PLL</button></div>
+  <div id="aLive"></div>
   <div id="aProg"></div>
   <div id="aBar">
     <button class="chip" data-f="all">すべて</button><button class="chip" data-f="0">未習得</button><button class="chip" data-f="1">練習中</button><button class="chip" data-f="2">習得済み</button>
@@ -299,6 +310,8 @@ table.cm{width:100%;border-collapse:collapse;font-size:14px}table.cm th{text-ali
   <div class="aTop"><h2 id="prTitle">練習</h2><button id="prClose">終了</button></div>
   <div id="prPool"><button class="chip" data-p="todo">未習得+練習中</button><button class="chip" data-p="1">練習中だけ</button><button class="chip" data-p="all">すべて</button></div>
   <div id="prCount" style="margin-top:8px"></div>
+  <div id="prGoal">スマートキューブの目標:<button data-g="2">2秒</button><button data-g="3">3秒</button><button data-g="4">4秒</button><button data-g="6">6秒</button></div>
+  <div id="prLive" style="display:none"></div>
   <div id="prSvg"></div>
   <div class="aAlg" id="prAns"></div>
   <div id="prBtns"><button id="prShow">答えを見る</button><button id="prNo" style="display:none">まだ</button><button id="prYes" style="display:none">覚えた</button></div>
@@ -836,6 +849,7 @@ let toastT;function toast(m,ms=3200){const t=$('toast');t.textContent=m;t.style.
 let cube=C.solvedState(),scr=[],target=null,steps=[],pos=0,errs=[],halfDir=0;
 let phase='scramble';// scramble | ready | insp | solving | done
 let t0=0,inspStart=0,inspPen=0,moveCount=0,lastSolve=null,connected=false,tConnected=false;
+window.__cubeConn=()=>connected;
 
 function newScramble(){if(!evCube()){scr=evOf(curEvId).gen();target=null;steps=[];pos=0;errs=[];halfDir=0;phase='scramble';renderScr();renderPhase();return;}
  scr=evOf(curEvId).gen();target=C.applyMoves(C.solvedState(),scr);
@@ -1003,6 +1017,7 @@ function finishSolve(at,exact){
 /* ---- incoming cube moves ---- */
 function onCubeMove(m){
  const at=performance.now();const{f,n}=C.parseMove(m);
+ if(window.AlgSmart&&AlgSmart.active()){for(const d of(n===2?[1,1]:[n===1?1:-1])){cube=C.applyQ(cube,f,d===1?1:3);try{v3d.turn(f,d);}catch(e){}}AlgSmart.onCube(cube,m,at);renderNet();return;}
  const g5=tConnected||!evCube();
  if(!g5&&(phase==='ready'||phase==='insp'))startSolve(at);
  if(phase==='solving'&&evCube())rec.push([m,Math.round(at-t0)]);
@@ -1017,7 +1032,7 @@ function onCubeMove(m){
   if(!g5&&phase==='solving'&&C.isSolved(cube)){finishSolve(at);break;}
  }
  renderNet();renderScr();}
-function setCubeState(st){cube=st;pos=0;errs=[];renderNet();v3d.setState(cube);
+function setCubeState(st){cube=st;pos=0;errs=[];renderNet();v3d.setState(cube);if(window.AlgSmart)AlgSmart.setState(cube);
  if(evCube()&&phase==='scramble'&&target&&C.sameState(cube,target))scrambledReady();renderScr();}
 
 /* ---- manual timer (pad / space) ---- */
@@ -1073,7 +1088,7 @@ $('bDel').onclick=()=>delSolve(lastSolve);
 /* ---- tabs ---- */
 function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- if(v==='vStats')renderStatsView();window.scrollTo(0,0);}
+ if(v==='vStats')renderStatsView();if(v==='vTimer'&&connected&&phase==='scramble'){pos=0;errs=[];halfDir=0;renderScr();}window.scrollTo(0,0);}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
 
 /* ---- stats view ---- */
@@ -1408,14 +1423,14 @@ async function connect(){
   else if(s=await trySvc(srv,UUID.qys))driver=await qiyiDriver(name,s,advMac);
   else throw new Error('対応していないキューブです');
   if(!driver){device.gatt.disconnect();return;}
-  connected=true;layoutCube();$('btnConnect').textContent='切断';$('btnConnect').classList.remove('pri');
+  connected=true;layoutCube();if(window.AlgSmart)setTimeout(()=>AlgSmart.onConn(),0);$('btnConnect').textContent='切断';$('btnConnect').classList.remove('pri');
   setStatus(`<b>${esc(name)}</b> 接続中(${driver.label})`,true);renderPhase();
  }catch(e){console.error(e);L('接続エラー: '+(e&&e.message||e));setStatus('接続できませんでした。Bluefy を一度終了し、キューブの電源を入れ直してから試してください',false);
   toast('接続エラー: '+(e&&e.message||e),8000);try{device.gatt.disconnect();}catch(_){}}
  if(driver)L('接続完了: '+driver.label);
 }
 window.__disc=()=>{try{if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect();}catch(e){}};
-function onDisc(){connected=false;layoutCube();driver=null;$('btnConnect').textContent=cfg.mode==='g5'?'キューブ':'キューブを接続';$('btnConnect').classList.add('pri');setStatus(cfg.mode==='manual'?'手動計測モード — 長押し → 離してスタート、タップでストップ':'切断されました(長押しで手動計測できます)',false);renderPhase();}
+function onDisc(){connected=false;if(window.AlgSmart)setTimeout(()=>AlgSmart.onConn(),0);layoutCube();driver=null;$('btnConnect').textContent=cfg.mode==='g5'?'キューブ':'キューブを接続';$('btnConnect').classList.add('pri');setStatus(cfg.mode==='manual'?'手動計測モード — 長押し → 離してスタート、タップでストップ':'切断されました(長押しで手動計測できます)',false);renderPhase();}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function battery(b){if(b>=0&&b<=100)setStatus(`<b>${esc(device.name||'')}</b> 接続中(${driver?driver.label:''}) · 電池 ${b}%`,true);}
 
@@ -1619,19 +1634,96 @@ let pool='todo',pr=null,prN=0,prOK=0;
 function poolList(){const all=DATA[set];let l=pool==='all'?all:pool==='1'?all.filter(it=>stOf(it)===1):all.filter(it=>stOf(it)<2);return l.length?l:all;}
 function nextPr(){const l=poolList();let it;do{it=l[Math.floor(Math.random()*l.length)];}while(l.length>1&&pr&&it.id===pr.id);pr=it;
  // show the case from a random side (AUF), so recognition is practised too
- const auf=['','U','U2',"U'"][Math.floor(Math.random()*4)];const s=auf?norm(run([...it.s].map(Number),auf)):[...it.s].map(Number);
+ const auf=conn()?'':['','U','U2',"U'"][Math.floor(Math.random()*4)];const s=auf?norm(run([...it.s].map(Number),auf)):[...it.s].map(Number);
  $('prSvg').innerHTML=(set==='F2L'?isoSVG(s):topSVG(s,set)).replace('<svg','<svg class="aBig"');
  $('prAns').innerHTML='<span class="hid">どの手順か思い出してから「答えを見る」</span>';$('prShow').style.display='';$('prNo').style.display=$('prYes').style.display='none';
  document.querySelectorAll('#prPool .chip').forEach(b=>b.classList.toggle('on',b.dataset.p===pool));
- $('prCount').textContent=`${set}・${l.length}ケースから出題 ・ ${prN}問中 ${prOK}問 覚えてた`;}
+ $('prCount').textContent=`${set}・${l.length}ケースから出題 ・ ${prN}問中 ${prOK}問 覚えてた`;goalUI();$('prGoal').style.display=conn()?'':'none';pcStart();}
 $('aPractice').onclick=()=>{prN=prOK=0;pr=null;$('prTitle').textContent=set+' 練習';$('aPr').style.display='block';nextPr();};
 $('prPool').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pool=b.dataset.p;nextPr();};
 $('prShow').onclick=()=>{$('prAns').innerHTML=`<div><div style="font-size:12px;color:var(--mut);font-family:inherit;font-weight:600">${pr.n}・${pr.g}</div>${esc(algOf(pr))}</div>`;$('prShow').style.display='none';$('prNo').style.display=$('prYes').style.display='';};
 $('prNo').onclick=()=>{prN++;ast[pr.id]=1;save();nextPr();};
 $('prYes').onclick=()=>{prN++;prOK++;ast[pr.id]=stOf(pr)>=1?2:1;save();nextPr();};
-$('prClose').onclick=()=>{$('aPr').style.display='none';render();};
-render();
-window.AlgTab={render,check,DATA,run,norm};
+$('prClose').onclick=()=>{$('aPr').style.display='none';clearInterval(pcTimer);pc={stage:'off'};render();};
+/* ---- 手順タブ × スマートキューブ ---- */
+// the smart cube reports its own frame (U=white, F=green). The diagrams use U=yellow, F=green, i.e. the cube turned z2.
+const I2D=[3,4,2,0,1,5];// internal colour -> diagram colour
+const toUser=st=>run(st,'z2').map(c=>I2D[c]);
+const MAPF={U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};
+// look at the cube from another side (y turns) and recolour so the centres read as standard
+const view=(s,k)=>{if(!k)return s;const t=run(s,['','y','y2',"y'"][k]);const m=[];CEN.forEach((c,i)=>m[t[c]]=i);return t.map(c=>m[c]);};
+const AUF=['','U','U2',"U'"];
+const cubKeys=Object.keys(cub);
+const pairMask=s=>ST.map((t,i)=>{const cs=setAt(s,t.p.join());return(cs==='1,2,3'||cs==='1,2')?s[i]:9;}).join('');
+const ollMask=s=>ST.map((t,i)=>isUL(i)?(s[i]===0?1:0):9).join('');
+const crossOK=s=>ST.every((t,i)=>t.p[1]!==-1||(t.p[0]&&t.p[2])||s[i]===SOLVED[i]);
+const pairPiece=(s,i)=>{const cs=setAt(s,ST[i].p.join());return cs==='1,2,3'||cs==='1,2';};
+const cmpKey=(st,s)=>ST.map((t,i)=>!isUL(i)||st==='PLL'?s[i]:st==='OLL'?(s[i]===0?1:0):pairPiece(s,i)?s[i]:9).join('');
+const slotOK=s=>ST.every((t,i)=>!(t.p[0]===1&&t.p[2]===1)||s[i]===SOLVED[i]);
+const llOriented=s=>ST.every((t,i)=>t.n[1]!==1||s[i]===0);
+const isDone=s=>{for(let j=0;j<4;j++){if(eqS(j?run(s,AUF[j]):s,SOLVED))return true;}return false;};
+const PRE={};function pre(set){if(PRE[set])return PRE[set];
+ PRE[set]=DATA[set].map(it=>{const s=[...it.s].map(Number);return set==='F2L'?pairMask(s):set==='OLL'?ollMask(s):s.join('');});return PRE[set];}
+// which case is on the cube now? returns {set,it,k(view),j(AUF)} or a status
+function recog(u){
+ if(isDone(u))return{done:true};
+ // F2L: pick a slot whose pair is not finished, with the cross done
+ for(let k=0;k<4;k++){const v=view(u,k);if(!crossOK(v))continue;
+  if(slotOK(v))continue;const P=pre('F2L');
+  for(let j=0;j<4;j++){const m=pairMask(j?run(v,AUF[j]):v);const n=P.indexOf(m);if(n>=0)return{set:'F2L',it:DATA.F2L[n],k,j};}}
+ for(let k=0;k<4;k++){const v=view(u,k);if(!f2lOK(v))continue;
+  if(!llOriented(v)){const P=pre('OLL');for(let j=0;j<4;j++){const n=P.indexOf(ollMask(j?run(v,AUF[j]):v));if(n>=0)return{set:'OLL',it:DATA.OLL[n],k,j};}}
+  else{const P=pre('PLL');for(let kk=0;kk<4;kk++){const w=view(u,kk);for(let j=0;j<4;j++){const n=P.indexOf((j?run(w,AUF[j]):w).join(''));if(n>=0)return{set:'PLL',it:DATA.PLL[n],k:kk,j};}}}
+  return{f2l:true};}
+ return{none:true};}
+const aufTxt=j=>j?['','U','U2',"U'"][j]+' してから':'';const sideTxt=k=>['','右側(y)','後ろ側(y2)','左側(y\')'][k]||'';
+// goal reached for the case being drilled?
+function goal(set,u,k0){if(set==='PLL')return isDone(u);
+ if(set==='F2L'){const v=view(u,k0||0);return crossOK(v)&&slotOK(v);}
+ for(let k=0;k<4;k++){const v=view(u,k);if(f2lOK(v)&&llOriented(v))return true;}return false;}
+let liveU=null,liveT=null;
+const conn=()=>!!(window.__cubeConn&&window.__cubeConn());
+function banner(){const el=$('aLive');if(!conn()){el.innerHTML='<span class="lv off"></span>スマートキューブを接続すると、今の形を自動で見つけます';el.onclick=null;return;}
+ if(!liveU){el.innerHTML='<span class="lv"></span>接続中 — キューブを回すと形を判定します';el.onclick=null;return;}
+ const r=recog(liveU);let t;el.onclick=null;
+ if(r.done)t='揃っています';else if(r.none)t='クロスができると F2L の形を判定します';else if(r.f2l)t='F2L 完成 — 上の面の形を判定中';
+ else{t=`<b>${r.it.n}</b>${r.set==='F2L'?'('+r.it.g+')':''} — ${sideTxt(r.k)?sideTxt(r.k)+'から見て ':''}${aufTxt(r.j)}<code>${esc(algOf(r.it))}</code>`;
+  el.onclick=()=>{set=r.set;try{localStorage.setItem('sct.algset',set);}catch(e){}filt='all';render();const k=detList.indexOf(r.it);if(k>=0)openDet(k);};}
+ el.innerHTML='<span class="lv"></span>'+t;}
+// practice with the smart cube
+let pc={stage:'off'};// off | setup | ready | run | result
+function pcStart(){pc={stage:'off'};if(!conn()||!pr){$('prLive').style.display='none';return;}
+ const toks=tok(pr.u);let s=SOLVED;const states=toks.map(m=>cmpKey(set,(s=norm(mv(s,m)))));pc={stage:'setup',toks,states,pos:0};$('prLive').style.display='';pcRender();}
+function pcRender(){const el=$('prLive');if(pc.stage==='off'){el.style.display='none';return;}el.style.display='';
+ const tk=pc.toks.map((m,i)=>`<span class="${i<pc.pos?'done':''}">${esc(m)}</span>`).join(' ');
+ if(pc.stage==='setup')el.innerHTML=`<div class="lt">① 揃ったキューブを 上=黄・前=緑 で持ってセットアップ</div><div class="tk">${tk}</div><div class="lh">${pc.pos===0&&!isDone(liveU||SOLVED)&&set!=='OLL'?'先にキューブを揃えてください。':'ほかの回し方で同じ形にしてもOK(形を自動で見つけます)'}</div>`;
+ else if(pc.stage==='ready')el.innerHTML=`<div class="lt ok">② 準備OK — 回し始めると計測スタート</div>`;
+ else if(pc.stage==='run')el.innerHTML=`<div class="lt">計測中… <b id="pcT">0.00</b> 秒</div>`;
+ else if(pc.stage==='result'){const tps=pc.n/(pc.ms/1000);el.innerHTML=`<div class="lt ${pc.good?'ok':'ng'}">${pc.good?'できた!':'揃いました'} <b>${(pc.ms/1000).toFixed(2)}</b> 秒・${pc.n} 手・${tps.toFixed(1)} TPS</div><div class="lh">${pc.good?`目標 ${goalSec()} 秒以内なので「覚えた」にしました。`:`目標 ${goalSec()} 秒をこえたので「まだ」にしました。`} 次の問題はセットアップから。</div>`;}}
+const goalSec=()=>+(localStorage.getItem('sct.alggoal')||{F2L:3,OLL:3,PLL:4}[set]||3);
+let pcTimer=null;
+function pcOnCube(u,at){if(pc.stage==='off'||!pr)return;
+ if(pc.stage==='setup'||pc.stage==='result'){
+  if(pc.stage==='result'){pc.stage='setup';pc.pos=0;}
+  const key=cmpKey(set,u);let p=0;for(let i=pc.states.length-1;i>=0;i--)if(pc.states[i]===key){p=i+1;break;}pc.pos=p;
+  const r=recog(u);if(r.it&&r.it.id===pr.id&&r.j===0){pc.stage='ready';pc.k=r.k;}
+  pcRender();return;}
+ if(pc.stage==='ready'){pc.stage='run';pc.t0=at;pc.n=1;pcRender();pcTimer=setInterval(()=>{const e=document.getElementById('pcT');if(e)e.textContent=((performance.now()-pc.t0)/1000).toFixed(2);},50);}
+ else if(pc.stage==='run')pc.n++;
+ if(pc.stage==='run'&&goal(set,u,pc.k)){clearInterval(pcTimer);pc.ms=at-pc.t0;pc.stage='result';pc.good=pc.ms<=goalSec()*1000;
+  prN++;if(pc.good){prOK++;ast[pr.id]=stOf(pr)>=1?2:1;}else ast[pr.id]=1;save();
+  $('prShow').onclick();// show the answer
+  pcRender();const id=pr.id;setTimeout(()=>{if(pc.stage==='result'&&pr&&pr.id===id&&$('aPr').style.display==='block')nextPr();},3000);}}
+window.AlgSmart={
+ active:()=>$('vAlg').classList.contains('on')||$('aPr').style.display==='block',
+ onCube(st,m,at){liveU=toUser(st);clearTimeout(liveT);liveT=setTimeout(banner,60);if($('aPr').style.display==='block')pcOnCube(liveU,at);},
+ onConn(){liveU=null;banner();if($('aPr').style.display==='block')pcStart();},
+ setState(st){liveU=toUser(st);banner();}};
+
+$('prGoal').onclick=e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem('sct.alggoal',b.dataset.g);}catch(e){}goalUI();};
+function goalUI(){document.querySelectorAll('#prGoal button').forEach(b=>b.classList.toggle('on',+b.dataset.g===goalSec()));}
+render();banner();
+window.AlgTab={pr:()=>pr,pc:()=>pc,render,check,DATA,run,norm,recog:u=>recog(u),toUser:st=>toUser(st)};
 })();
 </script>
 </body>
